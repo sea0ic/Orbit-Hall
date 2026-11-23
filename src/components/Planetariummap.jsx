@@ -1,6 +1,7 @@
 import { useRef, useEffect, useCallback, forwardRef, useImperativeHandle, useState } from 'react';
 import { equatorialToHorizon, projectToCanvas } from '../utils/skyCalculations';
-import { drawStar, drawFaintStar } from '../utils/starRenderer';
+import { drawStar, drawFaintStar, starVisuals } from '../utils/starRenderer';
+import { StarFieldGL } from '../utils/starFieldGL';
 import { STARS } from '../data/stars';
 import { CONSTELLATIONS } from '../data/constellations';
 import { MESSIER } from '../data/messier';
@@ -49,14 +50,16 @@ const D2R = Math.PI / 180;
 let mwBuf = null;
 
 const SKY_STOPS = [
-  [0,  'rgba(44, 57, 84, 1)'],    // horizon haze
-  [2,  'rgba(30, 41, 64, 1)'],
-  [6,  'rgba(19, 27, 45, 1)'],
-  [14, 'rgba(11, 17, 31, 1)'],
-  [30, 'rgba(7, 11, 21, 1)'],
-  [55, 'rgba(5, 7, 13, 1)'],
-  [90, 'rgba(3, 5, 10, 1)'],      // zenith
+  [0,  [44, 57, 84]],   // horizon haze
+  [2,  [30, 41, 64]],
+  [6,  [19, 27, 45]],
+  [14, [11, 17, 31]],
+  [30, [7, 11, 21]],
+  [55, [5, 7, 13]],
+  [90, [3, 5, 10]],     // zenith
 ];
+
+const rgbCss = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 // Silhouetted trees: [azimuth°, height°, half-width°]
 const TREES = [
@@ -111,7 +114,7 @@ function drawSky(ctx, W, H, camAlt, cy, scale, horizonY) {
   for (let i = 0; i < SKY_STOPS.length; i++) {
     const [alt, color] = SKY_STOPS[i];
     const t = (altToScreenY(alt, camAlt, cy, scale) - yZenith) / span;
-    sky.addColorStop(Math.max(0, Math.min(1, t)), color);
+    sky.addColorStop(Math.max(0, Math.min(1, t)), rgbCss(color));
   }
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, H);
@@ -177,6 +180,9 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
   ref
 ) {
   const canvasRef   = useRef(null);
+  const glCanvasRef = useRef(null);
+  const glRef       = useRef(null);
+  const lastSig     = useRef('');
   const workerRef   = useRef(null);
   const frameStars  = useRef([]);
   const [hygLoaded, setHygLoaded] = useState(false);
@@ -229,6 +235,7 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
       if (e.data.type === 'result') {
         frameStars.current   = e.data.stars;
         S.current.workerPending = false;
+        S.current.starsVersion = (S.current.starsVersion || 0) + 1;
       }
     };
     worker.onerror = err => {
@@ -237,6 +244,33 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     };
     workerRef.current = worker;
     return () => worker.terminate();
+  }, []);
+
+  // ── WebGL2 sky layer (falls back to Canvas 2D if unavailable) ─────────────
+  useEffect(() => {
+    const canvas = glCanvasRef.current;
+    if (!canvas) return;
+    let inst;
+    try {
+      inst = new StarFieldGL(canvas);
+    } catch (e) {
+      console.warn('[Sky] WebGL2 unavailable, using Canvas 2D star field:', e.message);
+      return;
+    }
+    glRef.current = inst;
+
+    const onLost = (e) => {
+      e.preventDefault();
+      console.warn('[Sky] WebGL context lost, falling back to Canvas 2D');
+      glRef.current = null;
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
+
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onLost);
+      inst.dispose();
+      if (glRef.current === inst) glRef.current = null;
+    };
   }, []);
 
   // ── Dispatch to worker (throttled) ────────────────────────────────────────
@@ -316,9 +350,16 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     ctx.save();
     ctx.setTransform(dpr,0,0,dpr,0,0);
 
-    // atmosphere
+    // ── Sky + Milky Way + stars: WebGL2 when available ────────────────────
+    const gl = glRef.current;
     const horizonY = horizonScreenY(s.camAlt, cy, scale);
-    drawSky(ctx, W, H, s.camAlt, cy, scale, horizonY);
+
+    if (gl) {
+      gl.resize(W, H, dpr);
+      ctx.clearRect(0, 0, W, H);
+    } else {
+      drawSky(ctx, W, H, s.camAlt, cy, scale, horizonY);
+    }
 
     // Milky Way — rendered at quarter resolution into an offscreen buffer.
     // It is a soft, low-frequency band, so upscaling is visually identical and
@@ -331,14 +372,20 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
       mwBuf.width = mwW; mwBuf.height = mwH;
     }
     const mwCtx = mwBuf.getContext('2d');
-    mwCtx.clearRect(0, 0, mwW, mwH);
+    const mwKey = `${s.camAz.toFixed(3)}|${s.camAlt.toFixed(3)}|${s.fov.toFixed(3)}|${mwW}x${mwH}|${Math.floor(date.getTime()/30000)}`;
+    let mwDirty = false;
+    if (mwKey !== s.mwKey) {
+      s.mwKey = mwKey;
+      mwDirty = true;
+      mwCtx.clearRect(0, 0, mwW, mwH);
+    }
 
     const drawMW=(pts,wm,am)=>{
-      if(pts.length<3)return;
+      if(pts.length<3 || !mwDirty) return;
       const proj=pts.map(p=>projectToCanvas(p.altitude,p.azimuth,s.camAz,s.camAlt,s.fov,cx*MW_K,cy*MW_K,scale*MW_K));
       const bw=Math.max(5,(mwW/s.fov)*15*wm);
       mwCtx.save(); mwCtx.lineCap='round'; mwCtx.lineJoin='round';
-      [{a:.028*am,w:bw*2.0,c:'#a8c0e8',bl:Math.min(7,bw*.35)},{a:.040*am,w:bw*1.1,c:'#c0d0f0',bl:Math.min(4,bw*.18)},{a:.022*am,w:bw*.45,c:'#d0e0ff',bl:Math.min(2,bw*.08)},{a:.010*am,w:bw*.15,c:'#e4eeff',bl:0}].forEach(p=>{
+      [{a:.030*am,w:bw*2.0,c:'#a8c0e8',bl:Math.min(4,bw*.22)},{a:.042*am,w:bw*1.1,c:'#c0d0f0',bl:Math.min(2.5,bw*.13)},{a:.024*am,w:bw*.45,c:'#d0e0ff',bl:Math.min(1.5,bw*.07)}].forEach(p=>{
         mwCtx.globalAlpha=p.a; mwCtx.strokeStyle=p.c; mwCtx.lineWidth=p.w; mwCtx.filter=p.bl>0?`blur(${p.bl}px)`:'none';
         mwCtx.beginPath(); let ok=false;
         proj.forEach(pt=>{if(!pt.visible||pt.x<-mwW||pt.x>mwW*2||pt.y<-mwH||pt.y>mwH*2){ok=false;return;}if(!ok){mwCtx.moveTo(pt.x,pt.y);ok=true;}else mwCtx.lineTo(pt.x,pt.y);});
@@ -347,17 +394,31 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
       mwCtx.filter='none'; mwCtx.restore();
     };
     drawMW(mwSpine,1,1); drawMW(mwBranch,.5,.6);
-    ctx.save();
-    ctx.globalAlpha = 1;
-    ctx.drawImage(mwBuf, 0, 0, W, H);
-    ctx.restore();
+
+    // Canvas 2D fallback: the band sits behind the stars, so it goes down now.
+    if (!gl) {
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.drawImage(mwBuf, 0, 0, W, H);
+      ctx.restore();
+    }
 
     // ── Star field (from worker) ──────────────────────────────────────────
+    const magLimit = Math.min(8, 6.3 + 1.45 * Math.log2(DEFAULT_FOV / Math.max(MIN_FOV, s.fov)));
+    let glStars = null;
+
     if (L.stars) {
       dispatchWorker();
-      const magLimit = Math.min(8, 6.3 + 1.45 * Math.log2(DEFAULT_FOV / Math.max(MIN_FOV, s.fov)));
       const projected=frameStars.current;
-      if (projected.length > 0) {
+
+      if (gl) {
+        glStars = new Array(projected.length);
+        for (let i=0; i<projected.length; i++) {
+          const st=projected[i];
+          const v = starVisuals(st.mag, st.ci, st.alt, zf, magLimit);
+          glStars[i] = { x: st.x, y: st.y, color: v.color, size: v.size, brightness: v.brightness, tightness: v.tightness };
+        }
+      } else if (projected.length > 0) {
         ctx.save();
         // Faint stars first (drawn back to front by magnitude, faint=last in sorted array)
         for (let i=projected.length-1; i>=0; i--) {
@@ -372,14 +433,64 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
         for (let i=0; i<projected.length; i++) {
           const st=projected[i];
           if (st.mag>4.5) break;
-          const isSel = selectedStar && (
-            (selectedStar.hip && st.hip && selectedStar.hip===st.hip) ||
-            (selectedStar.name && st.name && selectedStar.name===st.name)
-          );
           const showLabel = L.labels && st.name && (st.mag<1.5||(s.fov<45&&st.mag<3)) && s.fov<90;
-          drawStar(ctx, st.x, st.y, st.mag, st.ci, st.alt, zf, isSel, showLabel?st.name:null);
+          drawStar(ctx, st.x, st.y, st.mag, st.ci, st.alt, zf, false, showLabel?st.name:null);
         }
         ctx.restore();
+      }
+    }
+
+    if (gl) {
+      const fbY = cssY => (H - cssY) * dpr;
+      gl.render({
+        stars: glStars || [],
+        skyStops: SKY_STOPS.map(([alt, rgb]) => [fbY(altToScreenY(alt, s.camAlt, cy, scale)), rgb]),
+        horizonFbY: fbY(horizonY),
+        glowH: Math.max(26, 7 * D2R * scale) * dpr,
+        glowColor: [140, 164, 205],
+        glowAlpha: 0.16,
+        mwCanvas: mwDirty ? mwBuf : null,
+      });
+
+      // Labels and the selection ring stay on the 2D layer.
+      if (L.stars) {
+        const projected = frameStars.current;
+        ctx.save();
+        for (let i=0; i<projected.length; i++) {
+          const st=projected[i];
+          if (st.mag>4.5) break;
+          const showLabel = L.labels && st.name && (st.mag<1.5||(s.fov<45&&st.mag<3)) && s.fov<90;
+          if (showLabel) {
+            ctx.globalAlpha = 0.78;
+            ctx.fillStyle = 'rgba(178,205,238,0.9)';
+            ctx.font = `11px 'Inter', sans-serif`;
+            ctx.fillText(st.name, st.x + 8, st.y + 4);
+          }
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+      }
+
+    }
+
+    // Selection ring — derived from the star's own coordinates, so it works
+    // for every catalogue star regardless of magnitude or HIP number, and on
+    // both the WebGL and the Canvas 2D paths.
+    if (selectedStar && selectedStar.ra != null && selectedStar.dec != null) {
+      const hor = equatorialToHorizon(selectedStar.ra, selectedStar.dec, lat, lon, date);
+      if (hor && hor.altitude > -2) {
+        const p = projectToCanvas(hor.altitude, hor.azimuth, s.camAz, s.camAlt, s.fov, cx, cy, scale);
+        if (p.visible) {
+          const rr = 6 + Math.max(0, (4.5 - (selectedStar.mag ?? 4)) * 1.2);
+          ctx.save();
+          ctx.globalAlpha = 0.85;
+          ctx.strokeStyle = 'rgba(160,210,255,0.9)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI*2); ctx.stroke();
+          ctx.globalAlpha = 0.22;
+          ctx.beginPath(); ctx.arc(p.x, p.y, rr + 9, 0, Math.PI*2); ctx.stroke();
+          ctx.restore();
+        }
       }
     }
 
@@ -487,7 +598,7 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     if(L.redMode){ctx.fillStyle='rgba(55,0,0,.52)';ctx.fillRect(0,0,W,H);}
 
     ctx.restore();
-  }, [getSky, dispatchWorker, observingTime, selectedStar, selectedPlanet, selectedDSO, layers]);
+  }, [getSky, dispatchWorker, observingTime, selectedStar, selectedPlanet, selectedDSO, layers, lat, lon]);
 
   // ── Animation loop ────────────────────────────────────────────────────────
   const animate = useCallback(() => {
@@ -504,9 +615,20 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
         s.animating=false;s.targetAz=null;if(onTargetReached)onTargetReached();
       }
     }
-    draw();
+    // Redraw only when something actually changed. A static sky then costs
+    // nothing, and every frame that does run is worth running.
+    const st = observingTime || new Date();
+    const layerSig = layers ? Object.values(layers).map(v => (v ? 1 : 0)).join('') : 'default';
+    const sig = `${s.camAz.toFixed(4)}|${s.camAlt.toFixed(4)}|${s.fov.toFixed(4)}|${s.animating?1:0}`
+      + `|${selectedStar?.id||''}|${selectedPlanet?.id||''}|${selectedDSO?.id||''}`
+      + `|${layerSig}|${Math.floor(st.getTime()/1000)}|${s.starsVersion||0}`;
+
+    if (sig !== lastSig.current) {
+      lastSig.current = sig;
+      draw();
+    }
     s.animFrame=requestAnimationFrame(animate);
-  }, [draw, onTargetReached]);
+  }, [draw, onTargetReached, observingTime, selectedStar, selectedPlanet, selectedDSO, layers]);
 
   useEffect(()=>{const s=S.current;s.animFrame=requestAnimationFrame(animate);return()=>{if(s.animFrame)cancelAnimationFrame(s.animFrame);};},[animate]);
 
@@ -588,8 +710,12 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
   return (
     <>
       <canvas
+        ref={glCanvasRef}
+        style={{display:'block',position:'fixed',inset:0,zIndex:0,pointerEvents:'none'}}
+      />
+      <canvas
         ref={canvasRef}
-        style={{display:'block',position:'fixed',inset:0,cursor:'crosshair',touchAction:'none'}}
+        style={{display:'block',position:'fixed',inset:0,zIndex:1,cursor:'crosshair',touchAction:'none'}}
         onMouseDown={handleMouseDown} onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}
         onWheel={handleWheel}

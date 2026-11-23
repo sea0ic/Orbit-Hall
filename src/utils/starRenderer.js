@@ -301,3 +301,31 @@ export function drawStarGlow(ctx, x, y, r, color, opacity) {
 
 /** No longer used: diffraction spikes are not part of this look. */
 export function drawDiffractionSpikes() {}
+
+/**
+ * Shared photometry for any renderer (Canvas 2D or WebGL).
+ * Returns the sprite size in CSS px, the 0-1 intensity, the core tightness the
+ * fragment shader expects, and the star colour as [r,g,b] 0-255.
+ */
+export function starVisuals(mag, ci, altDeg, zoomFactor, magLimit = 8) {
+  const ext = atmosphericExtinction(altDeg);
+  const b = brightness01(mag);
+  const coreR = coreRadius(mag, zoomFactor);
+  const haloR = coreR * (2.1 + 3.1 * Math.pow(b, 1.15));
+
+  // exp(-k·d²) = 0.5 at d = coreR/haloR  →  k = ln2 / (coreR/haloR)²
+  const ratio = Math.max(0.06, Math.min(0.95, coreR / haloR));
+  const tightness = Math.LN2 / (ratio * ratio);
+
+  const fade = Math.max(0.16, Math.min(1, (magLimit - mag) / 1.6));
+  const brightness = Math.min(1, (0.50 + 0.82 * Math.pow(b, 0.65)) * ext * fade);
+
+  const color = redden(bvToRGBArray(ci), (1 - ext) * 0.75);
+
+  return {
+    size: Math.max(1.2, haloR * 2),
+    brightness,
+    tightness,
+    color,
+  };
+}
