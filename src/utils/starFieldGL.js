@@ -6,7 +6,10 @@
  *
  *   1. a full-screen sky gradient, evaluated per fragment from precomputed
  *      altitude stops, plus the horizon light-pollution glow
- *   2. the Milky Way, uploaded as a texture from the low-res 2D buffer
+ *   2. the Milky Way: either the photographic all-sky panorama, sampled by
+ *      walking each fragment back out to a direction on the sky, or, until
+ *      that image arrives (and on the Canvas 2D fallback), the low-res band
+ *      the 2D path paints
  *   3. every star as one GL point sprite, with the bright core and the soft
  *      halo computed in the fragment shader
  *
@@ -15,7 +18,15 @@
  *
  * Additive blending is used throughout: light adds, which is both correct and
  * what makes dense fields and bright stars look photographic.
+ *
+ * The panorama is ESO/S. Brunier, CC BY 4.0, cut to a 2:1 Galactic
+ * equirectangular texture by scripts/prepareMilkyway.cjs.
  */
+
+import { cameraBasis } from './skyCalculations.js';
+
+const MILKYWAY_URL = (import.meta.env.BASE_URL || '/') + 'textures/milkyway.jpg';
+
 
 const STAR_VS = `#version 300 es
 in vec2 aPos;      // CSS pixels
@@ -73,7 +84,22 @@ uniform float uHorizonY;  // framebuffer y from the bottom
 uniform float uGlowH;
 uniform vec3  uGlowCol;
 uniform float uGlowA;
+
+// Photographic Milky Way
+uniform sampler2D uPhoto;
+uniform mat3  uToGal;     // horizon (E,N,U) -> galactic
+uniform vec3  uFwd;       // camera basis in horizon space
+uniform vec3  uRight;
+uniform vec3  uUp;
+uniform vec2  uCenter;    // framebuffer pixels
+uniform float uScale;     // framebuffer pixels per unit on the tangent plane
+uniform float uResH;
+uniform float uPhotoOn;
+uniform float uPhotoGain;
+uniform float uPhotoGamma;
+
 out vec4 fragColor;
+
 void main() {
   float y = gl_FragCoord.y;
 
@@ -90,6 +116,35 @@ void main() {
 
   float g = clamp((uHorizonY + uGlowH - y) / uGlowH, 0.0, 1.0);
   col += uGlowCol * (uGlowA * g * g);
+
+  if (uPhotoOn > 0.5) {
+    // Walk this pixel back out to a direction on the sky, then into Galactic
+    // coordinates, and read the panorama there. Same tangent-plane maths as
+    // the star projection, so the photograph registers with the star field.
+    vec2 css = vec2(gl_FragCoord.x, uResH - y);
+    vec2 t = (css - uCenter) / uScale;
+    vec3 n = normalize(uFwd + t.x * uRight + t.y * uUp);
+
+    float alt = asin(clamp(n.z, -1.0, 1.0));
+    vec3 gal = uToGal * n;
+    float b = asin(clamp(gal.z, -1.0, 1.0));
+    float l = atan(gal.y, gal.x);
+
+    // The panorama runs the other way round: l = 0 in the middle of the image,
+    // longitude increasing leftwards, the plane on the middle row.
+    vec2 uv = vec2(0.5 - l * 0.15915494, 0.5 - b * 0.31830989);
+    vec3 photo = texture(uPhoto, uv).rgb;
+
+    // The panorama is a photographic print: empty sky is not black, it is
+    // faint stars and grain. A gamma lift keeps only the bright band while
+    // quieting that noise, so it does not float over the sky gradient.
+    photo = pow(photo, vec3(uPhotoGamma));
+
+    // Nothing in the photograph is extincted, so let the haze near the
+    // horizon thin it out rather than having it float over the glow.
+    float haze = mix(0.28, 1.0, smoothstep(0.0, 22.0, alt * 57.2957795));
+    col += photo * (uPhotoGain * haze);
+  }
 
   fragColor = vec4(col, 1.0);
 }`;
@@ -178,6 +233,17 @@ export class StarFieldGL {
         uGlowH: gl.getUniformLocation(this.skyProgram, 'uGlowH'),
         uGlowCol: gl.getUniformLocation(this.skyProgram, 'uGlowCol'),
         uGlowA: gl.getUniformLocation(this.skyProgram, 'uGlowA'),
+        uPhoto: gl.getUniformLocation(this.skyProgram, 'uPhoto'),
+        uToGal: gl.getUniformLocation(this.skyProgram, 'uToGal'),
+        uFwd: gl.getUniformLocation(this.skyProgram, 'uFwd'),
+        uRight: gl.getUniformLocation(this.skyProgram, 'uRight'),
+        uUp: gl.getUniformLocation(this.skyProgram, 'uUp'),
+        uCenter: gl.getUniformLocation(this.skyProgram, 'uCenter'),
+        uScale: gl.getUniformLocation(this.skyProgram, 'uScale'),
+        uResH: gl.getUniformLocation(this.skyProgram, 'uResH'),
+        uPhotoOn: gl.getUniformLocation(this.skyProgram, 'uPhotoOn'),
+        uPhotoGain: gl.getUniformLocation(this.skyProgram, 'uPhotoGain'),
+        uPhotoGamma: gl.getUniformLocation(this.skyProgram, 'uPhotoGamma'),
       },
       quad: {
         aPos: gl.getAttribLocation(this.quadProgram, 'aPos'),
@@ -212,6 +278,20 @@ export class StarFieldGL {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
 
+    // The photographed sky. Longitude wraps at the seam, so S repeats; the
+    // mip chain matters here, because a 4096-wide starfield squeezed into a
+    // phone-width canvas aliases badly without one.
+    this.photoTexture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.photoTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+      new Uint8Array([0, 0, 0, 255]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    this.photo = false;
+    this.disposed = false;
+
     this.starVao = gl.createVertexArray();
     gl.bindVertexArray(this.starVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.starVbo);
@@ -226,6 +306,38 @@ export class StarFieldGL {
 
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
+
+    this._loadPanorama(MILKYWAY_URL);
+  }
+
+  _loadPanorama(url) {
+    const gl = this.gl;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (this.disposed) return;
+      gl.bindTexture(gl.TEXTURE_2D, this.photoTexture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.generateMipmap(gl.TEXTURE_2D);
+
+      const aniso = gl.getExtension('EXT_texture_filter_anisotropic')
+        || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+      if (aniso) {
+        const max = gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+        gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, max));
+      }
+      gl.bindTexture(gl.TEXTURE_2D, null);
+
+      this.photo = true;
+      if (this.onPanoramaReady) this.onPanoramaReady();
+    };
+    img.onerror = () => {
+      // No photograph: the low-res band drawn by the 2D path stays in use.
+      this.photo = false;
+    };
+    img.src = url;
   }
 
   resize(cssW, cssH, dpr) {
@@ -291,6 +403,26 @@ export class StarFieldGL {
     gl.uniform3f(L.uGlowCol, gc[0] / 255, gc[1] / 255, gc[2] / 255);
     gl.uniform1f(L.uGlowA, s.glowAlpha != null ? s.glowAlpha : 0.16);
 
+    // Photographic sky: where each pixel looks, and how bright it is.
+    gl.uniform1f(L.uPhotoOn, this.photo ? 1 : 0);
+    gl.uniform1f(L.uPhotoGain, s.photoGain != null ? s.photoGain : 1.0);
+    gl.uniform1f(L.uPhotoGamma, s.photoGamma != null ? s.photoGamma : 1.7);
+    if (this.photo) {
+      if (s.toGal) gl.uniformMatrix3fv(L.uToGal, false, s.toGal);
+      const basis = cameraBasis(s.camAz ?? 180, s.camAlt ?? 0);
+      gl.uniform3fv(L.uFwd, basis.fwd);
+      gl.uniform3fv(L.uRight, basis.right);
+      gl.uniform3fv(L.uUp, basis.up);
+      const fov = s.fov || 90;
+      const scale = (this.cssW / 2) / Math.tan((fov / 2) * Math.PI / 180) * dpr;
+      gl.uniform2f(L.uCenter, this.canvas.width / 2, this.canvas.height / 2);
+      gl.uniform1f(L.uScale, scale);
+      gl.uniform1f(L.uResH, this.canvas.height);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.photoTexture);
+      gl.uniform1i(L.uPhoto, 0);
+    }
+
     gl.bindVertexArray(this.skyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
@@ -299,24 +431,26 @@ export class StarFieldGL {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
 
-    // Milky Way
-    if (s.mwCanvas && s.mwCanvas.width > 1) {
-      gl.useProgram(this.quadProgram);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.mwTexture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.mwCanvas);
-      this.mwReady = true;
-    }
-    if (this.mwReady) {
-      const q = this.loc.quad;
-      gl.useProgram(this.quadProgram);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.mwTexture);
-      gl.uniform1i(q.uTex, 0);
-      gl.uniform1f(q.uOpacity, s.mwOpacity != null ? s.mwOpacity : 1.0);
-      gl.bindVertexArray(this.quadVao);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      gl.bindVertexArray(null);
+    // Milky Way: the photograph covers this unless it failed to load.
+    if (!this.photo) {
+      if (s.mwCanvas && s.mwCanvas.width > 1) {
+        gl.useProgram(this.quadProgram);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.mwTexture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.mwCanvas);
+        this.mwReady = true;
+      }
+      if (this.mwReady) {
+        const q = this.loc.quad;
+        gl.useProgram(this.quadProgram);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.mwTexture);
+        gl.uniform1i(q.uTex, 0);
+        gl.uniform1f(q.uOpacity, s.mwOpacity != null ? s.mwOpacity : 1.0);
+        gl.bindVertexArray(this.quadVao);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.bindVertexArray(null);
+      }
     }
 
     // Stars
@@ -358,9 +492,11 @@ export class StarFieldGL {
 
   dispose() {
     const gl = this.gl;
+    this.disposed = true;
     try {
       gl.deleteBuffer(this.starVbo);
       gl.deleteTexture(this.mwTexture);
+      gl.deleteTexture(this.photoTexture);
       gl.deleteProgram(this.starProgram);
       gl.deleteProgram(this.skyProgram);
       gl.deleteProgram(this.quadProgram);

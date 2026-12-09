@@ -1,5 +1,5 @@
 import { useRef, useEffect, useCallback, forwardRef, useImperativeHandle, useState } from 'react';
-import { equatorialToHorizon, projectToCanvas } from '../utils/skyCalculations';
+import { equatorialToHorizon, projectToCanvas, horizonToGalactic, localSiderealTime } from '../utils/skyCalculations';
 import { drawStar, drawFaintStar, starVisuals } from '../utils/starRenderer';
 import { StarFieldGL } from '../utils/starFieldGL';
 import { STARS } from '../data/stars';
@@ -259,6 +259,12 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     }
     glRef.current = inst;
 
+    // The photographic sky arrives asynchronously; redraw once it lands.
+    inst.onPanoramaReady = () => {
+      S.current.photoReady = 1;
+      lastSig.current = '';
+    };
+
     const onLost = (e) => {
       e.preventDefault();
       console.warn('[Sky] WebGL context lost, falling back to Canvas 2D');
@@ -364,43 +370,48 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     // Milky Way — rendered at quarter resolution into an offscreen buffer.
     // It is a soft, low-frequency band, so upscaling is visually identical and
     // costs a fraction of the fill rate of full-resolution blurred strokes.
-    const MW_K = 0.25;
-    const mwW = Math.max(1, Math.ceil(W * MW_K));
-    const mwH = Math.max(1, Math.ceil(H * MW_K));
-    if (!mwBuf || mwBuf.width !== mwW || mwBuf.height !== mwH) {
-      if (!mwBuf) mwBuf = document.createElement('canvas');
-      mwBuf.width = mwW; mwBuf.height = mwH;
-    }
-    const mwCtx = mwBuf.getContext('2d');
-    const mwKey = `${s.camAz.toFixed(3)}|${s.camAlt.toFixed(3)}|${s.fov.toFixed(3)}|${mwW}x${mwH}|${Math.floor(date.getTime()/30000)}`;
+    // Once the photographic sky is loaded the GL path shows that instead, and
+    // this whole block is skipped.
+    const usePhoto = !!(gl && gl.photo);
     let mwDirty = false;
-    if (mwKey !== s.mwKey) {
-      s.mwKey = mwKey;
-      mwDirty = true;
-      mwCtx.clearRect(0, 0, mwW, mwH);
-    }
+    if (!usePhoto) {
+      const MW_K = 0.25;
+      const mwW = Math.max(1, Math.ceil(W * MW_K));
+      const mwH = Math.max(1, Math.ceil(H * MW_K));
+      if (!mwBuf || mwBuf.width !== mwW || mwBuf.height !== mwH) {
+        if (!mwBuf) mwBuf = document.createElement('canvas');
+        mwBuf.width = mwW; mwBuf.height = mwH;
+      }
+      const mwCtx = mwBuf.getContext('2d');
+      const mwKey = `${s.camAz.toFixed(3)}|${s.camAlt.toFixed(3)}|${s.fov.toFixed(3)}|${mwW}x${mwH}|${Math.floor(date.getTime()/30000)}`;
+      if (mwKey !== s.mwKey) {
+        s.mwKey = mwKey;
+        mwDirty = true;
+        mwCtx.clearRect(0, 0, mwW, mwH);
+      }
 
-    const drawMW=(pts,wm,am)=>{
-      if(pts.length<3 || !mwDirty) return;
-      const proj=pts.map(p=>projectToCanvas(p.altitude,p.azimuth,s.camAz,s.camAlt,s.fov,cx*MW_K,cy*MW_K,scale*MW_K));
-      const bw=Math.max(5,(mwW/s.fov)*15*wm);
-      mwCtx.save(); mwCtx.lineCap='round'; mwCtx.lineJoin='round';
-      [{a:.030*am,w:bw*2.0,c:'#a8c0e8',bl:Math.min(4,bw*.22)},{a:.042*am,w:bw*1.1,c:'#c0d0f0',bl:Math.min(2.5,bw*.13)},{a:.024*am,w:bw*.45,c:'#d0e0ff',bl:Math.min(1.5,bw*.07)}].forEach(p=>{
-        mwCtx.globalAlpha=p.a; mwCtx.strokeStyle=p.c; mwCtx.lineWidth=p.w; mwCtx.filter=p.bl>0?`blur(${p.bl}px)`:'none';
-        mwCtx.beginPath(); let ok=false;
-        proj.forEach(pt=>{if(!pt.visible||pt.x<-mwW||pt.x>mwW*2||pt.y<-mwH||pt.y>mwH*2){ok=false;return;}if(!ok){mwCtx.moveTo(pt.x,pt.y);ok=true;}else mwCtx.lineTo(pt.x,pt.y);});
-        mwCtx.stroke();
-      });
-      mwCtx.filter='none'; mwCtx.restore();
-    };
-    drawMW(mwSpine,1,1); drawMW(mwBranch,.5,.6);
+      const drawMW=(pts,wm,am)=>{
+        if(pts.length<3 || !mwDirty) return;
+        const proj=pts.map(p=>projectToCanvas(p.altitude,p.azimuth,s.camAz,s.camAlt,s.fov,cx*MW_K,cy*MW_K,scale*MW_K));
+        const bw=Math.max(5,(mwW/s.fov)*15*wm);
+        mwCtx.save(); mwCtx.lineCap='round'; mwCtx.lineJoin='round';
+        [{a:.030*am,w:bw*2.0,c:'#a8c0e8',bl:Math.min(4,bw*.22)},{a:.042*am,w:bw*1.1,c:'#c0d0f0',bl:Math.min(2.5,bw*.13)},{a:.024*am,w:bw*.45,c:'#d0e0ff',bl:Math.min(1.5,bw*.07)}].forEach(p=>{
+          mwCtx.globalAlpha=p.a; mwCtx.strokeStyle=p.c; mwCtx.lineWidth=p.w; mwCtx.filter=p.bl>0?`blur(${p.bl}px)`:'none';
+          mwCtx.beginPath(); let ok=false;
+          proj.forEach(pt=>{if(!pt.visible||pt.x<-mwW||pt.x>mwW*2||pt.y<-mwH||pt.y>mwH*2){ok=false;return;}if(!ok){mwCtx.moveTo(pt.x,pt.y);ok=true;}else mwCtx.lineTo(pt.x,pt.y);});
+          mwCtx.stroke();
+        });
+        mwCtx.filter='none'; mwCtx.restore();
+      };
+      drawMW(mwSpine,1,1); drawMW(mwBranch,.5,.6);
 
-    // Canvas 2D fallback: the band sits behind the stars, so it goes down now.
-    if (!gl) {
-      ctx.save();
-      ctx.globalAlpha = 1;
-      ctx.drawImage(mwBuf, 0, 0, W, H);
-      ctx.restore();
+      // Canvas 2D fallback: the band sits behind the stars, so it goes down now.
+      if (!gl) {
+        ctx.save();
+        ctx.globalAlpha = 1;
+        ctx.drawImage(mwBuf, 0, 0, W, H);
+        ctx.restore();
+      }
     }
 
     // ── Star field (from worker) ──────────────────────────────────────────
@@ -442,6 +453,8 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
 
     if (gl) {
       const fbY = cssY => (H - cssY) * dpr;
+      // Where the camera looks and how the horizon maps onto the Galaxy.
+      const lst = localSiderealTime(lon, date);
       gl.render({
         stars: glStars || [],
         skyStops: SKY_STOPS.map(([alt, rgb]) => [fbY(altToScreenY(alt, s.camAlt, cy, scale)), rgb]),
@@ -449,7 +462,15 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
         glowH: Math.max(26, 7 * D2R * scale) * dpr,
         glowColor: [140, 164, 205],
         glowAlpha: 0.16,
-        mwCanvas: mwDirty ? mwBuf : null,
+        camAz: s.camAz,
+        camAlt: s.camAlt,
+        fov: s.fov,
+        toGal: gl.photo ? horizonToGalactic(lat, lst) : null,
+        // The photograph is soft, so as the field narrows its stars turn to
+        // blobs next to our crisp ones; let it settle into a faint glow.
+        photoGain: Math.max(0.35, Math.min(1.0, s.fov / 55)),
+        photoGamma: 1.7,
+        mwCanvas: (!gl.photo && mwDirty) ? mwBuf : null,
       });
 
       // Labels and the selection ring stay on the 2D layer.
@@ -621,7 +642,7 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     const layerSig = layers ? Object.values(layers).map(v => (v ? 1 : 0)).join('') : 'default';
     const sig = `${s.camAz.toFixed(4)}|${s.camAlt.toFixed(4)}|${s.fov.toFixed(4)}|${s.animating?1:0}`
       + `|${selectedStar?.id||''}|${selectedPlanet?.id||''}|${selectedDSO?.id||''}`
-      + `|${layerSig}|${Math.floor(st.getTime()/1000)}|${s.starsVersion||0}`;
+      + `|${layerSig}|${Math.floor(st.getTime()/1000)}|${s.starsVersion||0}|${s.photoReady||0}`;
 
     if (sig !== lastSig.current) {
       lastSig.current = sig;
