@@ -143,6 +143,103 @@ export function projectToCanvas(altitude, azimuth, camAz, camAlt, fov, cx, cy, s
 }
 
 /**
+ * Camera basis vectors for the tangent-plane projection used by
+ * projectToCanvas, in horizon Cartesian space (x = East, y = North, z = Up).
+ * The renderer needs these to walk from a screen pixel back out to a
+ * direction on the sky.
+ */
+export function cameraBasis(camAz, camAlt) {
+  const D2R = Math.PI / 180;
+  const a = camAz * D2R, h = camAlt * D2R;
+  const fwd = [Math.cos(h) * Math.sin(a), Math.cos(h) * Math.cos(a), Math.sin(h)];
+
+  // right = forward x worldUp, up = right x forward (same as projectToCanvas)
+  let right = [
+    fwd[1] * 1 - fwd[2] * 0,
+    fwd[2] * 0 - fwd[0] * 1,
+    fwd[0] * 0 - fwd[1] * 0,
+  ];
+  const rl = Math.hypot(right[0], right[1], right[2]);
+  if (rl < 1e-6) right = [1, 0, 0];
+  else right = [right[0] / rl, right[1] / rl, right[2] / rl];
+
+  const up = [
+    right[1] * fwd[2] - right[2] * fwd[1],
+    right[2] * fwd[0] - right[0] * fwd[2],
+    right[0] * fwd[1] - right[1] * fwd[0],
+  ];
+  return { fwd, right, up };
+}
+
+/**
+ * Rotation from equatorial J2000 to Galactic coordinates, as three rows
+ * (the galactic x, y and z axes expressed in the equatorial frame).
+ *
+ * Built from the two directions that define the system rather than a table of
+ * Euler angles, so it is right by construction: the Galactic centre is
+ * (l, b) = (0, 0) and the north Galactic pole is b = +90.
+ */
+const GC_RA = 266.405, GC_DEC = -28.936;     // Sgr A*, l = 0, b = 0
+const NGP_RA = 192.85948, NGP_DEC = 27.12825; // north Galactic pole
+
+function equatorialUnit(raDeg, decDeg) {
+  const a = raDeg * (Math.PI / 180), d = decDeg * (Math.PI / 180);
+  return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)];
+}
+
+function cross3(a, b) {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+const GC_AXIS = equatorialUnit(GC_RA, GC_DEC);
+const POLE_AXIS = equatorialUnit(NGP_RA, NGP_DEC);
+const EQUATORIAL_TO_GALACTIC = [GC_AXIS, cross3(POLE_AXIS, GC_AXIS), POLE_AXIS];
+
+function equatorialToGalactic(e) {
+  return [
+    GC_AXIS[0] * e[0] + GC_AXIS[1] * e[1] + GC_AXIS[2] * e[2],
+    EQUATORIAL_TO_GALACTIC[1][0] * e[0] + EQUATORIAL_TO_GALACTIC[1][1] * e[1] + EQUATORIAL_TO_GALACTIC[1][2] * e[2],
+    POLE_AXIS[0] * e[0] + POLE_AXIS[1] * e[1] + POLE_AXIS[2] * e[2],
+  ];
+}
+
+/**
+ * Horizon Cartesian (East, North, Up) -> equatorial unit vector.
+ * Inverse of the relations used to derive alt/az from RA/Dec.
+ */
+function horizonToEquatorial(nE, nN, nU, latRad, lstRad) {
+  const sinPhi = Math.sin(latRad), cosPhi = Math.cos(latRad);
+  const p = cosPhi * nU - sinPhi * nN;   // cos(dec) cos(H)
+  const q = -nE;                         // cos(dec) sin(H)
+  const s = sinPhi * nU + cosPhi * nN;   // sin(dec)
+  const cosL = Math.cos(lstRad), sinL = Math.sin(lstRad);
+  const x = cosL * p + sinL * q;         // cos(dec) cos(RA)
+  const y = sinL * p - cosL * q;         // cos(dec) sin(RA)
+  return [x, y, s];
+}
+
+/**
+ * A 3x3 matrix, column-major as WebGL's uniformMatrix3fv wants it, that takes
+ * a horizon-space (East, North, Up) direction straight to Galactic
+ * coordinates for an observer at `lat` degrees when the local sidereal time
+ * is `lst` degrees (as returned by localSiderealTime).
+ */
+export function horizonToGalactic(lat, lst) {
+  const D2R = Math.PI / 180;
+  const latRad = lat * D2R, lstRad = lst * D2R;
+  const out = new Float32Array(9);
+  const basis = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; // East, North, Up
+  for (let i = 0; i < 3; i++) {
+    const [e0, e1, e2] = basis[i];
+    const g = equatorialToGalactic(horizonToEquatorial(e0, e1, e2, latRad, lstRad));
+    out[i * 3] = g[0];
+    out[i * 3 + 1] = g[1];
+    out[i * 3 + 2] = g[2];
+  }
+  return out;
+}
+
+/**
  * Angular separation between two alt/az positions (degrees).
  */
 export function angularSeparation(az1, alt1, az2, alt2) {

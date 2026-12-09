@@ -238,6 +238,13 @@ export default function App() {
         {uiVisible?<EyeOpen/>:<EyeClosed/>}
       </button>
 
+      {/* Milky Way photograph credit — CC BY 4.0 requires a visible credit */}
+      <div style={{position:'fixed',left:12,bottom:10,zIndex:40,fontSize:'11px',
+        color:'rgba(150,175,205,.5)',letterSpacing:.2,pointerEvents:'none',
+        textShadow:'0 1px 2px rgba(0,0,0,.6)'}}>
+        Milky Way: ESO/S. Brunier (CC BY 4.0)
+      </div>
+
       {/* Star / planet details */}
       {drawerOpen&&!selectedDSO&&(
         <StarDetailsDrawer star={selectedStar} planet={selectedPlanet} onClose={handleCloseDrawer}/>
