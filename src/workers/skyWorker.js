@@ -89,7 +89,7 @@ self.onmessage = function(e) {
 
   const { lat, lon, timestamp, camAz, camAlt, fov, W } = msg;
   const source = msg.stars || CATALOG;
-  const magLimit = msg.magLimit != null ? msg.magLimit : 8;
+  const magLimit = msg.magLimit != null ? msg.magLimit : 9;
 
   const cx = W / 2;
   const H = msg.H != null ? msg.H : W;

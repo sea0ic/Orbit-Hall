@@ -113,34 +113,36 @@ function getHaloSprite(ci) {
 }
 
 // ── Photometry helpers ───────────────────────────────────────────────────────
-const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-// Magnitude → brightness lookup, so the hot loop avoids Math.pow per star.
-const MAG_LUT_MIN = -2, MAG_LUT_STEP = 0.05;
-const MAG_LUT_N = Math.ceil((8.6 - MAG_LUT_MIN) / MAG_LUT_STEP) + 1;
-const MAG_LUT = new Float32Array(MAG_LUT_N);
-for (let i = 0; i < MAG_LUT_N; i++) {
-  const mag = MAG_LUT_MIN + i * MAG_LUT_STEP;
-  MAG_LUT[i] = clamp01((6.9 - mag) / 8.4);
-}
+// Magnitude of a star that renders at full brightness (Sirius is −1.44).
+const BRIGHT_SAT = -1.5;
 
-/** Normalised brightness: mag 6.9 → 0, mag −1.5 → 1. */
-export function brightness01(mag) {
-  let i = Math.round((mag - MAG_LUT_MIN) / MAG_LUT_STEP);
-  if (i < 0) i = 0; else if (i >= MAG_LUT_N) i = MAG_LUT_N - 1;
-  return MAG_LUT[i];
+/**
+ * Brightness normalised to the current limiting magnitude.
+ *
+ * The mapping is linear in magnitude, which is how the eye reads the sky:
+ * flux falls as 10^−0.4·mag but perceived brightness falls roughly linearly,
+ * so anchoring the span to the *current* limit (which deepens with zoom) keeps
+ * faint stars scaling instead of collapsing into uniform dust.
+ *
+ *   brightness01(magLimit)  = 0   — fades out right at the limit
+ *   brightness01(BRIGHT_SAT) = 1  — brightest stars saturate
+ */
+export function brightness01(mag, magLimit = 8) {
+  const t = (magLimit - mag) / (magLimit - BRIGHT_SAT);
+  return t <= 0 ? 0 : t >= 1 ? 1 : t;
 }
 
 /** Core (Airy disk) radius in pixels, before device-pixel scaling. */
-export function coreRadius(mag, zoomFactor) {
-  const b = brightness01(mag);
+export function coreRadius(mag, zoomFactor, magLimit = 8) {
+  const b = brightness01(mag, magLimit);
   const zoom = Math.pow(Math.max(0.75, Math.min(4.5, zoomFactor)), 0.70);
   return (0.62 + 2.20 * Math.pow(b, 1.40)) * zoom;
 }
 
 /** Kept for callers that only need an apparent size. */
-export function magToRadius(mag, zoomFactor) {
-  return coreRadius(mag, zoomFactor);
+export function magToRadius(mag, zoomFactor, magLimit = 8) {
+  return coreRadius(mag, zoomFactor, magLimit);
 }
 
 /**
@@ -197,12 +199,12 @@ function starColor(ci, reddenAmount) {
  * @param {boolean} isSelected
  * @param {string|null} label
  */
-export function drawStar(ctx, x, y, mag, ci, altDeg, zoomFactor, isSelected = false, label = null) {
+export function drawStar(ctx, x, y, mag, ci, altDeg, zoomFactor, isSelected = false, label = null, magLimit = 8) {
   const ext = atmosphericExtinction(altDeg);
   if (ext <= 0.02) return;
 
-  const b = brightness01(mag);
-  const coreR = coreRadius(mag, zoomFactor);
+  const b = brightness01(mag, magLimit);
+  const coreR = coreRadius(mag, zoomFactor, magLimit);
   const haloR = coreR * (2.1 + 3.1 * Math.pow(b, 1.15));
 
   const coreCol = starColor(ci, (1 - ext) * 0.75);
@@ -265,13 +267,13 @@ export function drawFaintStar(ctx, x, y, mag, ci, altDeg, zoomFactor, magLimit =
   const ext = atmosphericExtinction(altDeg);
   if (ext <= 0.02) return;
 
-  const b = brightness01(mag);
-  const r = coreRadius(mag, zoomFactor);
+  const b = brightness01(mag, magLimit);
+  const r = coreRadius(mag, zoomFactor, magLimit);
 
-  // Fade out toward the current limiting magnitude so the field has depth
-  // instead of turning into uniform dust when zoomed in.
-  const fade = Math.max(0.16, Math.min(1, (magLimit - mag) / 1.6));
-  const alpha = Math.min(0.98, 0.32 + 0.80 * Math.pow(b, 0.62)) * ext * fade;
+  // Each star scales with its own flux and fades out right at the limiting
+  // magnitude, so the field deepens smoothly as you zoom instead of turning
+  // into uniform dust.
+  const alpha = Math.min(0.98, Math.pow(b, 0.55) * ext);
 
   ctx.globalAlpha = alpha;
   ctx.fillStyle = starColor(ci, (1 - ext) * 0.75);
@@ -309,16 +311,16 @@ export function drawDiffractionSpikes() {}
  */
 export function starVisuals(mag, ci, altDeg, zoomFactor, magLimit = 8) {
   const ext = atmosphericExtinction(altDeg);
-  const b = brightness01(mag);
-  const coreR = coreRadius(mag, zoomFactor);
+  const b = brightness01(mag, magLimit);
+  const coreR = coreRadius(mag, zoomFactor, magLimit);
   const haloR = coreR * (2.1 + 3.1 * Math.pow(b, 1.15));
 
   // exp(-k·d²) = 0.5 at d = coreR/haloR  →  k = ln2 / (coreR/haloR)²
   const ratio = Math.max(0.06, Math.min(0.95, coreR / haloR));
   const tightness = Math.LN2 / (ratio * ratio);
 
-  const fade = Math.max(0.16, Math.min(1, (magLimit - mag) / 1.6));
-  const brightness = Math.min(1, (0.50 + 0.82 * Math.pow(b, 0.65)) * ext * fade);
+  // Stars scale with their own flux, fading out right at the limit.
+  const brightness = Math.min(1, Math.pow(b, 0.72) * ext);
 
   const color = redden(bvToRGBArray(ci), (1 - ext) * 0.75);
 

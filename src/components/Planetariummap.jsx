@@ -299,7 +299,7 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     // Send the catalog only when it changed (e.g. HYG finished loading).
     // Limiting magnitude grows with zoom: a naked-eye sky at wide FOV, deeper
     // when zoomed in. Culling in the worker keeps the frame cheap.
-    const magLimit = Math.min(8, 6.3 + 1.45 * Math.log2(DEFAULT_FOV / Math.max(MIN_FOV, s.fov)));
+    const magLimit = Math.min(9, 6.3 + 1.45 * Math.log2(DEFAULT_FOV / Math.max(MIN_FOV, s.fov)));
     const msg = {
       type:'compute', magLimit,
       lat, lon, timestamp:date.getTime(),
@@ -415,7 +415,7 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     }
 
     // ── Star field (from worker) ──────────────────────────────────────────
-    const magLimit = Math.min(8, 6.3 + 1.45 * Math.log2(DEFAULT_FOV / Math.max(MIN_FOV, s.fov)));
+    const magLimit = Math.min(9, 6.3 + 1.45 * Math.log2(DEFAULT_FOV / Math.max(MIN_FOV, s.fov)));
     let glStars = null;
 
     if (L.stars) {
@@ -445,7 +445,7 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
           const st=projected[i];
           if (st.mag>4.5) break;
           const showLabel = L.labels && st.name && (st.mag<1.5||(s.fov<45&&st.mag<3)) && s.fov<90;
-          drawStar(ctx, st.x, st.y, st.mag, st.ci, st.alt, zf, false, showLabel?st.name:null);
+          drawStar(ctx, st.x, st.y, st.mag, st.ci, st.alt, zf, false, showLabel?st.name:null, magLimit);
         }
         ctx.restore();
       }
@@ -751,7 +751,7 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
           zIndex:60,display:'flex',alignItems:'center',gap:8,whiteSpace:'nowrap',
         }}>
           <span>⚠</span>
-          <span>Fallback star field — run <code style={{background:'rgba(255,255,255,.07)',borderRadius:3,padding:'1px 5px',fontFamily:'Space Mono,monospace'}}>node scripts/processHYG.cjs</code> once for 40k real stars</span>
+          <span>Fallback star field — run <code style={{background:'rgba(255,255,255,.07)',borderRadius:3,padding:'1px 5px',fontFamily:'Space Mono,monospace'}}>node scripts/processHYG.cjs</code> once for 83k real stars</span>
         </div>
       )}
     </>
