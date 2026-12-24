@@ -121,4 +121,102 @@ export const STAR_LORE = {
     history: `The periodic nature of Algol's variability was first documented scientifically by the Italian astronomer Geminiano Montanari in 1667, and its eclipsing mechanism was correctly deduced by the deaf-mute amateur astronomer John Goodricke in 1783 — a remarkable feat of reasoning that earned him the Copley Medal. Goodricke died at 21 from pneumonia possibly contracted during his nocturnal observations, but his short career transformed variable star astronomy.`,
     fact: `Algol's eclipses are so regular that you can set an alarm for them: they repeat to within seconds every 2 days, 20 hours, 48 minutes, and 56 seconds — nature's own astronomical clock.`,
   },
+
+  regulus: {
+    myth: `Regulus takes its name from Latin, meaning "the little king" — a fitting title for the brightest star in Leo, the Lion, and one of the four Royal Stars of ancient Persia. Known as Venant, the watcher of the North, it was believed to guard the northern quarter of the heavens. In Babylonian astronomy it was called Lugal, "the king," and its heliacal rising helped mark the seasons and the flooding of the Euphrates.`,
+    science: `Regulus is not one star but a quadruple system 79 light-years away. Its primary, Regulus A, is a blue-white B-type star spinning so rapidly — once every 15.9 hours — that it is flung into a flattened, egg-like shape, with its equator hotter and brighter than its poles. Three much fainter companions orbit farther out, the closest of which was resolved in 2008 after decades of study.`,
+    history: `Regulus lies almost exactly on the ecliptic, the path the Sun and planets trace across the sky, so it is occasionally occulted by the Moon and even by Venus and Mercury. Those occultations have let astronomers measure its angular diameter with remarkable precision. It is one of the 58 navigational stars used by the US Navy.`,
+    fact: `Regulus spins at roughly 86% of the speed at which it would fly apart — about 317 km/s at its equator — making it one of the most flattened stars known.`,
+  },
+
+  castor: {
+    myth: `Castor and Pollux are the Dioscuri — the twin sons of Zeus and Leda in Greek mythology, inseparable companions who rode white horses and sailed with the Argonauts. When Castor was mortally wounded, Pollux begged Zeus to let him share his immortality with his brother; the king of the gods placed them together among the stars as Gemini, the Twins, so they would never be parted. Sailors called their twin flames the "Gemin" and prayed to them for safe passage.`,
+    science: `Castor is one of the most remarkable multiple-star systems in the sky: six individual stars bound together in a gravitational family, revealed only through spectroscopy and interferometry. The two brightest are blue-white A-type stars orbiting each other every 19 days, and each of those is itself a close pair, joined by two faint red dwarf companions — a cosmic hierarchy of six suns.`,
+    history: `In 1719, the Reverend James Pound noticed that Castor appeared double, one of the earliest recognized binary stars. Later astronomers gradually teased apart its six components, making Castor a landmark in the study of multiple-star systems and a benchmark for stellar-mass measurements.`,
+    fact: `If you could stand on a planet orbiting Castor's brightest star, you would see not one Sun but five other stars shining in its sky, some brighter than Venus.`,
+  },
+
+  pollux: {
+    myth: `Pollux (Polydeuces) was the immortal twin of Castor, famed for his boxing skill and his devotion to his brother. Their story gave the constellation Gemini its enduring theme of brotherly love and sacrifice. To the Romans they were the Castores, and their temple in the Roman Forum stood as a symbol of loyalty; oaths were sworn by their names.`,
+    science: `Pollux is an orange K-type giant 33.8 light-years away — the closest giant star to the Sun — about 8.8 times the Sun's diameter and 32 times its luminosity. Unlike brilliant Castor, Pollux shines with a warm amber light because it has exhausted the hydrogen in its core and swollen into a giant. It hosts at least one confirmed planet, Pollux b, a gas giant about twice Jupiter's mass.`,
+    history: `Pollux b, announced in 2006 from radial-velocity observations at the Haute-Provence Observatory, was one of the first planets found around a giant star. Because Pollux is bright and nearby, it has become a favorite target for studying how planets survive as their host stars swell into old age.`,
+    fact: `Pollux is the nearest red-orange giant to Earth — when you look at it, you are seeing a star about 34 light-years away that is already in the twilight of its life.`,
+  },
+
+  alcyone: {
+    myth: `Alcyone is the brightest jewel in the Pleiades, the Seven Sisters of Greek myth — the daughters of the Titan Atlas and the sea nymph Pleione. The sisters were pursued by the hunter Orion until Zeus placed them among the stars to keep them safe. In Japan the cluster is known as Subaru ("united"), and in ancient Mesopotamia it was one of the first asterisms recorded on clay tablets, tied to the agricultural calendar.`,
+    science: `Alcyone is a B-type giant roughly 440 light-years away, the most luminous member of the Pleiades open cluster. Like the other stars in the cluster, it is a young, hot blue-white star only about 100 million years old, still surrounded by a faint reflection nebula — dust clouds that scatter its blue light across the constellation. Alcyone itself is a multiple system with several close companions.`,
+    history: `The Pleiades have been known to nearly every culture on Earth, and their annual disappearance and reappearance in the dawn sky signaled planting and harvest seasons from ancient Greece to the Maori of New Zealand, who call the cluster Matariki and celebrate the Māori New Year with its rising.`,
+    fact: `The Pleiades are so young that their stars still spin fast and shed gas, and the blue haze around them is not leftover stellar nursery dust but an unrelated cloud the cluster is drifting through by chance.`,
+  },
+
+  acrux: {
+    myth: `Acrux marks the southern end of Crux, the Southern Cross — a constellation so iconic it appears on the flags of Australia, New Zealand, Brazil, Papua New Guinea, and Samoa. For peoples of the Southern Hemisphere it is a beacon of identity and direction; Aboriginal Australians wove the cross and its surrounding stars into Creation stories of the sky, while Polynesian navigators read the Southern Cross to find south across vast oceans.`,
+    science: `Acrux is the brightest member of Crux and one of the most southerly first-magnitude stars, lying about 320 light-years away. It is a multiple system whose primary is a blue-white B-type main-sequence star nearly 20,000 times as luminous as the Sun. A companion star lies just 4 arcseconds away, easily split in a small telescope, and a third brighter component is a spectroscopic binary.`,
+    history: `European explorers of the 15th and 16th centuries used the Southern Cross to navigate uncharted southern seas; Amerigo Vespucci charted it around 1501. Because Crux is small and its long axis points almost directly toward the south celestial pole, it became the southern sailor's answer to the North Star.`,
+    fact: `Follow the long arm of the Southern Cross about four and a half times its length and you land within a degree of the south celestial pole — a natural compass etched into the sky.`,
+  },
+
+  mimosa: {
+    myth: `Mimosa, also called Beta Crucis, is the easternmost bright star of the Southern Cross. Its name likely derives from the Latin for "mimic" or from the sensitive mimosa plant, though the origin is uncertain; an older name, Becrux, simply marks it as the beta star of Crux. Alongside Acrux, it helped guide generations of Pacific and Indigenous Australian navigators under southern skies.`,
+    science: `Mimosa is a blue-white B-type giant about 280 light-years away and one of the hottest bright stars in the sky, with a surface temperature near 27,000 K. It is a Beta Cephei variable, pulsing subtly in brightness over a period of roughly 5 hours, and it may be a spectroscopic binary with a companion too close to resolve visually.`,
+    history: `Mimosa is a member of the Lower Centaurus–Crux subgroup of the Scorpius–Centaurus association, a family of young stars born from the same giant molecular cloud roughly 10–15 million years ago — making it a stellar sibling of many of the brightest stars in the southern sky, including much of Centaurus and Scorpius.`,
+    fact: `Mimosa burns so hot that most of its light is emitted in the ultraviolet — to human eyes it looks brilliant blue-white, but in UV it would outshine nearly every other star in the constellation.`,
+  },
+
+  enif: {
+    myth: `Enif comes from the Arabic anf, "the nose," marking the muzzle of Pegasus, the winged horse of Greek mythology. When the hero Bellerophon tamed Pegasus with Athena's golden bridle and flew to defeat the Chimera, the horse's nose was immortalized as this bright orange star. Arab astronomers charted it carefully as a landmark in the northern sky.`,
+    science: `Enif is an orange K-type supergiant about 690 light-years away, roughly 180 times the Sun's diameter. If placed at the center of our Solar System, its outer atmosphere would reach past the orbit of Mars. Enif is also a double star: a fainter blue-white companion orbits the orange supergiant and can be glimpsed in a small telescope.`,
+    history: `Because Enif sits near the celestial equator, it is visible from almost everywhere on Earth and was used by ancient navigators and calendar-keepers. Its orange hue against the bluish stars of Pegasus makes it a striking color-contrast target for amateur astronomers.`,
+    fact: `Enif is so swollen that although its surface is relatively cool, its enormous size makes it shine with the light of several thousand Suns.`,
+  },
+
+  alphecca: {
+    myth: `Alphecca, from Arabic al-fakka ("the broken ring"), is the brightest star in Corona Borealis, the Northern Crown — the delicate semicircle of stars said to be the jeweled crown of Ariadne, given to her by Theseus after she helped him escape the Labyrinth. In various traditions the crown was also a diadem of the gods or a wreath of stars placed in the sky to honor a heroine.`,
+    science: `Alphecca is a white A-type main-sequence star 75 light-years away, about 2.7 times the Sun's mass. It is an eclipsing binary: an unseen companion orbits it every 17.36 days, occasionally passing in front and dimming the star's light slightly. Alphecca also has a debris disk of dust, hinting at ongoing planetary formation or the aftermath of collisions among small bodies.`,
+    history: `Alphecca is one of the 58 navigational stars, valued for its distinctive place in the Crown's arc. Its eclipsing nature was discovered in the 19th century through careful photometry, adding it to the growing catalog of binary stars that revealed how common multiple systems are.`,
+    fact: `Every 17 days, Alphecca's faint companion slips across its face and dims the Crown's brightest jewel — a quiet eclipse visible to anyone with a sensitive photometer, and just barely to sharp naked eyes under dark skies.`,
+  },
+
+  mizar: {
+    myth: `Mizar is the second star in the handle of the Big Dipper and famous for being the first double star ever discovered — alongside its faint neighbor Alcor, it formed the "Horse and Rider" known to Arabic astronomers as al-Sa'id ("the test"), used to test the sharpness of a recruit's eyesight. In Norse and Native American traditions, the two stars were often paired as a rider and horse, or a mother and child carrying a burden.`,
+    science: `Mizar is actually a quadruple star system 83 light-years away. The bright Mizar A is itself a close pair of nearly identical white A-type stars orbiting every 20.5 days; Mizar B is a second pair farther out, and the faint Alcor is a fifth star that shares the system's motion through space. Mizar A was the first spectroscopic binary ever identified, in 1889.`,
+    history: `Italian astronomer Giovanni Battista Riccioli resolved Mizar and Alcor as a visual pair in 1650, though they had been known to naked-eye observers for millennia. In 1889, Edward Charles Pickering discovered the double lines in Mizar's spectrum that revealed its true binary nature, opening the era of spectroscopic binaries.`,
+    fact: `When you look at the handle of the Big Dipper, the point that looks like a single bright star with a tiny companion is actually five stars bound together in a single gravitational dance.`,
+  },
+
+  schedar: {
+    myth: `Schedar, from Arabic ṣadr ("the breast"), marks the heart or chest of Cassiopeia, the vain queen of Greek myth who boasted she was more beautiful than the Nereids and was punished by being bound to a throne that circles the pole, sometimes upside down. To Arabic astronomers the W-shaped asterism formed a hand, with Schedar at its palm.`,
+    science: `Schedar is an orange K-type giant about 228 light-years away, roughly 42 times the Sun's diameter. It has exhausted its core hydrogen and expanded into a giant, shining with a warm amber glow that contrasts prettily with the blue-white stars around it. Schedar is a suspected low-amplitude variable star.`,
+    history: `As one of the brightest stars in Cassiopeia, Schedar has served as a navigation aid for high-latitude travelers for centuries. Cassiopeia's distinctive W shape is circumpolar from much of the Northern Hemisphere, always visible above the horizon and rotating around Polaris through the night.`,
+    fact: `Cassiopeia never sets for most northern observers — its W of stars wheels endlessly around the North Star, so Schedar is a dependable guide on every clear night of the year.`,
+  },
+
+  thuban: {
+    myth: `Thuban, from Arabic thu'bān ("the dragon"), lies in the tail of Draco the Dragon, the serpent slain by Hercules in Greek legend and the guardian of the golden apples of the Hesperides. Its claim to fame is older and quieter than any myth: for nearly 4,500 years it was Earth's North Star, watched over the pyramids of ancient Egypt.`,
+    science: `Thuban is a white A-type giant about 303 light-years away, roughly 50 times the Sun's luminosity. It is a spectroscopic binary with a faint companion orbiting every 51 days. Though it appears modest today (magnitude 3.7), its position near the north celestial pole once made it the most important star in the Egyptian sky.`,
+    history: `Around 2800 BCE, Thuban sat within a fraction of a degree of the true north celestial pole. The Great Pyramid of Giza's descending passage was aligned to it with remarkable accuracy, letting Egyptian priests sight the pole through a narrow shaft. Because of Earth's 26,000-year axial precession, Polaris has since taken over the role.`,
+    fact: `When the builders of the Great Pyramid aligned its passages to Thuban, that modest dragon star was the fixed pivot of the entire northern sky — and it will return as Earth's pole star again around the year 18,000 CE.`,
+  },
+
+  hamal: {
+    myth: `Hamal, from Arabic al-ḥamal ("the ram"), is the brightest star in Aries the Ram — the golden-fleeced ram of Greek myth that carried Phrixus across the sea and whose fleece became the legendary Golden Fleece sought by Jason and the Argonauts. In ancient Egypt, Aries was linked to Amun-Ra, and the star's rising heralded the spring equinox and the rebirth of the year.`,
+    science: `Hamal is an orange K-type giant 66 light-years away, about 15 times the Sun's diameter and 90 times its luminosity. Like Aldebaran and Arcturus, it is an aging star that has swollen and cooled after burning through its core hydrogen, glowing with a steady amber light.`,
+    history: `Because the Sun crossed the equinox point in Aries for more than two millennia, the vernal equinox is still called the "First Point of Aries" even though precession has long since moved it into Pisces. Hamal therefore anchors one of the oldest reference points in the history of astronomy and calendar-making.`,
+    fact: `The zero point used by astronomers to measure coordinates across the entire sky is still named after Aries — a lasting echo of the ram that led the constellations of the zodiac.`,
+  },
+
+  nunki: {
+    myth: `Nunki is one of the brightest stars in Sagittarius, the Archer — often depicted as a centaur aiming a bow toward the heart of the Milky Way, where the galactic center lies. Its name comes from the Sumerian and Akkadian traditions, where it was associated with the god Enki (Ea), lord of wisdom, water, and the depths. In Chinese astronomy it was part of the "Dipper of the South."`,
+    science: `Nunki is a blue-white B-type main-sequence star about 228 light-years away and roughly 470 times as luminous as the Sun. It sits in the "Teapot" asterism of Sagittarius, whose spout points toward the dense star clouds of the galactic bulge — the direction of the supermassive black hole Sagittarius A* at the heart of our galaxy.`,
+    history: `Sagittarius's position along the ecliptic made Nunki and its neighbors important markers for ancient sky-watchers tracking the Sun's annual path. Today it is one of the 58 navigational stars and a helpful pointer for amateur astronomers hunting for the center of the Milky Way.`,
+    fact: `Follow the spout of Sagittarius's Teapot from Nunki and you are looking straight toward the center of the Milky Way, some 26,000 light-years away — the direction our Solar System orbits around the galactic core.`,
+  },
+
+  achernar: {
+    myth: `Achernar's name comes from Arabic ākhir al-nahr, "the end of the river," marking the final, southernmost star of Eridanus, the celestial river into which the fallen Phaethon plunged after losing control of the Sun's chariot. In Greek myth, the river was also the Po or the Nile, and its stars traced a winding watercourse across the southern sky.`,
+    science: `Achernar is the brightest star in Eridanus and the ninth-brightest star in the entire sky, lying about 139 light-years away. Like Vega and Altair, it spins extremely fast — flattening it into one of the most oblate stars known, with an equatorial diameter more than 50% wider than its polar diameter. It is a blue-white B-type star surrounded by a disk of gas shed from its spinning equator.`,
+    history: `Achernar is so far south (declination −57°) that it is invisible from most of the Northern Hemisphere — from centers like London or New York it never rises above the horizon. Ancient Alexandrian astronomers recorded a different, now-lost star as the "end of the river," and modern measurements confirmed Achernar's extreme flattening using interferometry in the 2000s.`,
+    fact: `Achernar rotates so rapidly that its equator bulges outward dramatically, making it noticeably oval rather than round — one of the most distorted stars ever measured.`,
+  },
 };

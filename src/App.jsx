@@ -14,6 +14,7 @@ import { useAuth } from './utils/useAuth';
 import { useJournal } from './utils/useJournal';
 import { supabase } from './lib/supabase';
 import EntriesPage from './components/EntriesPage';
+import LoresPage from './components/LoresPage';
 import UserMenu from './components/UserMenu';
 import ProfileSettings from './components/ProfileSettings';
 import MoonPanel from './components/MoonPanel';
@@ -45,6 +46,7 @@ export default function App() {
   const [showLayers, setShowLayers] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showEntries, setShowEntries] = useState(() => window.location.hash === '#/entries');
+  const [showLores, setShowLores]     = useState(() => window.location.hash === '#/lores');
   const journalRef = useRef(null);
 
   const [layers, setLayers] = useState(()=>{
@@ -62,18 +64,32 @@ export default function App() {
   const mapRef = useRef(null);
 
   useEffect(() => {
-    const onHash = () => setShowEntries(window.location.hash === '#/entries');
+    const onHash = () => {
+      setShowEntries(window.location.hash === '#/entries');
+      setShowLores(window.location.hash === '#/lores');
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  const clearHash = () => history.replaceState(null, '', window.location.pathname + window.location.search);
   const openEntries = () => {
     window.location.hash = '#/entries';
     setShowEntries(true);
+    setShowLores(false);
   };
   const closeEntries = () => {
-    history.replaceState(null, '', window.location.pathname + window.location.search);
+    clearHash();
     setShowEntries(false);
+  };
+  const openLores = () => {
+    window.location.hash = '#/lores';
+    setShowLores(true);
+    setShowEntries(false);
+  };
+  const closeLores = () => {
+    clearHash();
+    setShowLores(false);
   };
 
   // Open the reset-password screen when a recovery link is followed
@@ -279,6 +295,24 @@ export default function App() {
               onNow={rewind.jumpToNow}
             />
           </div>
+          <div style={{display:'flex',justifyContent:'flex-end'}}>
+            <button onClick={openLores} title="Myths & stories of the sky" style={{
+              height:34, padding:'0 13px', borderRadius:17,
+              background:'#000', border:'1px solid rgba(255,255,255,0.28)',
+              backdropFilter:'blur(14px)', cursor:'pointer',
+              display:'flex', alignItems:'center', gap:7,
+              color:'#f2f2f2', fontSize:'12px', fontWeight:600,
+              fontFamily:"'Inter', system-ui, sans-serif",
+              transition:'all 180ms', whiteSpace:'nowrap',
+              boxShadow:'0 4px 16px rgba(16,16,16,0.5)',
+            }}>
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                <path d="M2.5 2.2h6.3a1.7 1.7 0 0 1 1.7 1.7v7.9H4.2a1.7 1.7 0 0 1-1.7-1.7z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                <path d="M4.2 9.4h6.3M4.5 4.5h4M4.5 6.6h3" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round"/>
+              </svg>
+              Lores
+            </button>
+          </div>
           <div style={{marginTop:8,display:'flex',justifyContent:'flex-end',position:'relative'}}>
             <Journal ref={journalRef} location={location} observingTime={observingTime} user={user} journal={journal}/>
           </div>
@@ -326,6 +360,9 @@ export default function App() {
         user={user} journal={journal} onClose={closeEntries}
         location={location} observingTime={observingTime}
       />}
+
+      {/* Lores page */}
+      {showLores&&<LoresPage onClose={closeLores}/>}
 
       {/* First-visit hint */}
       <OnboardHint/>
