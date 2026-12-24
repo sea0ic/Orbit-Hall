@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
+import { fetchEntries as fetchEntriesApi, createEntry as createEntryApi, deleteEntry as deleteEntryApi } from '../lib/journalApi';
 
 const STORAGE_KEY = 'nsj_journal_entries';
 
@@ -10,9 +11,10 @@ function saveEntries(e) { localStorage.setItem(STORAGE_KEY, JSON.stringify(e)); 
 function fmtDate(iso) { return new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }
 function fmtTime(iso) { return new Date(iso).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}); }
 
-export default function Journal({ location, observingTime }) {
+export default forwardRef(function Journal({ location, observingTime, user }, ref) {
   const [open, setOpen]           = useState(false);
-  const [entries, setEntries]     = useState(loadEntries);
+  const [entries, setEntries]     = useState([]);
+  const [syncing, setSyncing]     = useState(false);
   const [view, setView]           = useState('list');
   const [activeEntry, setActive]  = useState(null);
   const [draft, setDraft]         = useState({ title:'', body:'', tags:'' });
@@ -20,6 +22,43 @@ export default function Journal({ location, observingTime }) {
   const textRef = useRef(null);
 
   useEffect(() => { if (view==='new' && textRef.current) textRef.current.focus(); }, [view]);
+
+  // Expose open() so the account menu can reveal the journal
+  useImperativeHandle(ref, () => ({ open: () => setOpen(true) }), []);
+
+  // Load entries from the cloud when signed in, or from this device otherwise.
+  // Existing local entries are migrated to the cloud on first sign-in.
+  useEffect(() => {
+    let alive = true;
+    const userId = user?.id;
+    (async () => {
+      if (!userId) {
+        if (alive) { setEntries(loadEntries()); setView('list'); setActive(null); }
+        return;
+      }
+      setSyncing(true);
+      const local = loadEntries();
+      if (local.length > 0) {
+        for (const e of local) {
+          try {
+            await createEntryApi({
+              title: e.title, body: e.body, tags: e.tags,
+              location: e.location, observingTime: e.observingTime,
+            });
+          } catch { /* skip entries that fail to migrate */ }
+        }
+        localStorage.removeItem(STORAGE_KEY);
+      }
+      try {
+        const rows = await fetchEntriesApi();
+        if (alive) setEntries(rows);
+      } catch {
+        if (alive) setEntries([]);
+      }
+      if (alive) { setView('list'); setActive(null); setSyncing(false); }
+    })();
+    return () => { alive = false; };
+  }, [user?.id]);
 
   // Close on outside click
   useEffect(() => {
@@ -29,26 +68,44 @@ export default function Journal({ location, observingTime }) {
     return () => document.removeEventListener('mousedown', h);
   }, [open]);
 
-  const saveEntry = () => {
+  const saveEntry = async () => {
     if (!draft.title.trim() && !draft.body.trim()) return;
     const entry = {
-      id: Date.now().toString(),
       title: draft.title.trim() || 'Untitled observation',
       body: draft.body.trim(),
       tags: draft.tags.split(',').map(t=>t.trim()).filter(Boolean),
-      createdAt: new Date().toISOString(),
       location: location?.name || null,
       observingTime: observingTime?.toISOString() || null,
     };
-    const updated = [entry, ...entries];
-    setEntries(updated); saveEntries(updated);
     setDraft({title:'',body:'',tags:''});
-    setActive(entry); setView('read');
+
+    if (user) {
+      try {
+        const created = await createEntryApi(entry);
+        setEntries(prev => [created, ...prev]);
+        setActive(created); setView('read');
+      } catch {
+        const localEntry = { id: Date.now().toString(), createdAt: new Date().toISOString(), ...entry };
+        const updated = [localEntry, ...entries];
+        setEntries(updated); saveEntries(updated);
+        setActive(localEntry); setView('read');
+      }
+    } else {
+      const localEntry = { id: Date.now().toString(), createdAt: new Date().toISOString(), ...entry };
+      const updated = [localEntry, ...entries];
+      setEntries(updated); saveEntries(updated);
+      setActive(localEntry); setView('read');
+    }
   };
 
-  const deleteEntry = id => {
+  const deleteEntry = async id => {
     const updated = entries.filter(e=>e.id!==id);
-    setEntries(updated); saveEntries(updated);
+    setEntries(updated);
+    if (user) {
+      try { await deleteEntryApi(id); } catch { /* keep local state in sync even if cloud delete fails */ }
+    } else {
+      saveEntries(updated);
+    }
     if (activeEntry?.id===id) { setActive(null); setView('list'); }
   };
 
@@ -141,7 +198,11 @@ export default function Journal({ location, observingTime }) {
                 Observatory Journal
               </div>
               <div style={{ color:'#828282', fontSize:'10px', marginTop:1 }}>
-                {entries.length} {entries.length===1?'entry':'entries'} saved
+                {syncing
+                  ? 'Syncing…'
+                  : user
+                    ? `${entries.length} ${entries.length===1?'entry':'entries'} · cloud`
+                    : `${entries.length} ${entries.length===1?'entry':'entries'} saved locally`}
               </div>
             </div>
             <button
@@ -331,7 +392,7 @@ export default function Journal({ location, observingTime }) {
       `}</style>
     </div>
   );
-}
+});
 
 /* ── Journal icon SVG ─────────────────────────────────────────────────────── */
 function JournalIcon({ size = 20, color = 'currentColor' }) {

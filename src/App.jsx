@@ -9,7 +9,10 @@ import { useTimeRewind } from './utils/useTimeRewind';
 import StarDetailsDrawer from './components/StarDetailsDrawer';
 import DeepSkyDrawer from './components/DeepSkyDrawer';
 import Journal from './components/Journal';
-import AuthModal, { useAuth } from './components/AuthModal';
+import AuthModal from './components/AuthModal';
+import { useAuth } from './utils/useAuth';
+import UserMenu from './components/UserMenu';
+import ProfileSettings from './components/ProfileSettings';
 import MoonPanel from './components/MoonPanel';
 import TonightHighlights from './components/TonightHighlights';
 import LayerControls, { DEFAULT_LAYERS } from './components/LayerControls';
@@ -36,6 +39,8 @@ export default function App() {
   const [uiVisible,  setUiVisible]  = useState(true);
   const [showAuth,   setShowAuth]   = useState(false);
   const [showLayers, setShowLayers] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const journalRef = useRef(null);
 
   const [layers, setLayers] = useState(()=>{
     try{
@@ -191,12 +196,12 @@ export default function App() {
           </button>
 
           {user?(
-            <div style={{display:'flex',alignItems:'center',gap:7}}>
-              <div style={{width:28,height:28,borderRadius:'50%',background:'rgba(255,255,255,0.147)',border:'1px solid rgba(255,255,255,0.232)',display:'flex',alignItems:'center',justifyContent:'center',color:'#e4e4e4',fontSize:'11px',fontWeight:600,userSelect:'none'}}>
-                {user.name?.[0]?.toUpperCase()||'?'}
-              </div>
-              <button onClick={signOut} style={smallBtn}>Sign out</button>
-            </div>
+            <UserMenu
+              user={user}
+              onOpenProfile={() => setShowProfile(true)}
+              onOpenEntries={() => journalRef.current?.open()}
+              onSignOut={signOut}
+            />
           ):(
             <button onClick={()=>setShowAuth(true)} style={accentBtn}>Sign in</button>
           )}
@@ -246,7 +251,7 @@ export default function App() {
             />
           </div>
           <div style={{marginTop:8,display:'flex',justifyContent:'flex-end',position:'relative'}}>
-            <Journal location={location} observingTime={observingTime}/>
+            <Journal ref={journalRef} location={location} observingTime={observingTime} user={user}/>
           </div>
         </div>
       </div>
@@ -280,6 +285,9 @@ export default function App() {
       {/* Auth modal */}
       {showAuth&&<AuthModal onClose={()=>setShowAuth(false)} onAuth={()=>refresh()}/>}
 
+      {/* Profile settings */}
+      {showProfile&&user&&<ProfileSettings user={user} onClose={()=>setShowProfile(false)} onUpdated={refresh}/>}
+
       {/* First-visit hint */}
       <OnboardHint/>
     </div>
@@ -301,5 +309,4 @@ function OnboardHint(){
   </div>);
 }
 
-const smallBtn={background:'transparent',border:'1px solid rgba(255,255,255,0.147)',borderRadius:5,padding:'4px 10px',color:'#a6a6a6',cursor:'pointer',fontSize:'11px',transition:'all 160ms'};
 const accentBtn={background:'rgba(255,255,255,0.105)',border:'1px solid rgba(255,255,255,0.232)',borderRadius:6,padding:'5px 14px',color:'#e4e4e4',cursor:'pointer',fontSize:'12px',fontWeight:500,transition:'all 160ms'};

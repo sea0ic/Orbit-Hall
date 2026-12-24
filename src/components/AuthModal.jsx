@@ -1,41 +1,12 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { toUser } from '../utils/useAuth';
 
 /**
  * Auth modal — backed by Supabase Auth (email + password).
  * Sign-up stores the display name in user metadata; sign-in returns the
  * Supabase session. The app reads { name, email } from the session user.
  */
-
-function toUser(sessionUser) {
-  if (!sessionUser) return null;
-  return {
-    email: sessionUser.email || '',
-    name: sessionUser.user_metadata?.name || sessionUser.email?.split('@')[0] || '',
-  };
-}
-
-export function useAuth() {
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    let alive = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (alive) setUser(toUser(data.session?.user));
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(toUser(session?.user));
-    });
-    return () => { alive = false; sub.subscription.unsubscribe(); };
-  }, []);
-
-  const signOut = async () => { await supabase.auth.signOut(); };
-  const refresh = async () => {
-    const { data } = await supabase.auth.getSession();
-    setUser(toUser(data.session?.user));
-  };
-  return { user, signOut, refresh };
-}
 
 export default function AuthModal({ onClose, onAuth }) {
   const [mode, setMode]       = useState('signin'); // 'signin' | 'signup'
