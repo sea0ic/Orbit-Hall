@@ -1,20 +1,11 @@
 import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
-import { fetchEntries as fetchEntriesApi, createEntry as createEntryApi, deleteEntry as deleteEntryApi } from '../lib/journalApi';
 
-const STORAGE_KEY = 'nsj_journal_entries';
-
-function loadEntries() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
-  catch { return []; }
-}
-function saveEntries(e) { localStorage.setItem(STORAGE_KEY, JSON.stringify(e)); }
 function fmtDate(iso) { return new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }
 function fmtTime(iso) { return new Date(iso).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}); }
 
-export default forwardRef(function Journal({ location, observingTime, user }, ref) {
+export default forwardRef(function Journal({ location, observingTime, user, journal }, ref) {
   const [open, setOpen]           = useState(false);
-  const [entries, setEntries]     = useState([]);
-  const [syncing, setSyncing]     = useState(false);
+  const { entries, syncing, add, remove } = journal;
   const [view, setView]           = useState('list');
   const [activeEntry, setActive]  = useState(null);
   const [draft, setDraft]         = useState({ title:'', body:'', tags:'' });
@@ -25,40 +16,6 @@ export default forwardRef(function Journal({ location, observingTime, user }, re
 
   // Expose open() so the account menu can reveal the journal
   useImperativeHandle(ref, () => ({ open: () => setOpen(true) }), []);
-
-  // Load entries from the cloud when signed in, or from this device otherwise.
-  // Existing local entries are migrated to the cloud on first sign-in.
-  useEffect(() => {
-    let alive = true;
-    const userId = user?.id;
-    (async () => {
-      if (!userId) {
-        if (alive) { setEntries(loadEntries()); setView('list'); setActive(null); }
-        return;
-      }
-      setSyncing(true);
-      const local = loadEntries();
-      if (local.length > 0) {
-        for (const e of local) {
-          try {
-            await createEntryApi({
-              title: e.title, body: e.body, tags: e.tags,
-              location: e.location, observingTime: e.observingTime,
-            });
-          } catch { /* skip entries that fail to migrate */ }
-        }
-        localStorage.removeItem(STORAGE_KEY);
-      }
-      try {
-        const rows = await fetchEntriesApi();
-        if (alive) setEntries(rows);
-      } catch {
-        if (alive) setEntries([]);
-      }
-      if (alive) { setView('list'); setActive(null); setSyncing(false); }
-    })();
-    return () => { alive = false; };
-  }, [user?.id]);
 
   // Close on outside click
   useEffect(() => {
@@ -78,41 +35,19 @@ export default forwardRef(function Journal({ location, observingTime, user }, re
       observingTime: observingTime?.toISOString() || null,
     };
     setDraft({title:'',body:'',tags:''});
-
-    if (user) {
-      try {
-        const created = await createEntryApi(entry);
-        setEntries(prev => [created, ...prev]);
-        setActive(created); setView('read');
-      } catch {
-        const localEntry = { id: Date.now().toString(), createdAt: new Date().toISOString(), ...entry };
-        const updated = [localEntry, ...entries];
-        setEntries(updated); saveEntries(updated);
-        setActive(localEntry); setView('read');
-      }
-    } else {
-      const localEntry = { id: Date.now().toString(), createdAt: new Date().toISOString(), ...entry };
-      const updated = [localEntry, ...entries];
-      setEntries(updated); saveEntries(updated);
-      setActive(localEntry); setView('read');
-    }
+    const created = await add(entry);
+    setActive(created); setView('read');
   };
 
   const deleteEntry = async id => {
-    const updated = entries.filter(e=>e.id!==id);
-    setEntries(updated);
-    if (user) {
-      try { await deleteEntryApi(id); } catch { /* keep local state in sync even if cloud delete fails */ }
-    } else {
-      saveEntries(updated);
-    }
+    await remove(id);
     if (activeEntry?.id===id) { setActive(null); setView('list'); }
   };
 
   const filtered = entries.filter(e =>
     !search || e.title.toLowerCase().includes(search.toLowerCase()) ||
     e.body.toLowerCase().includes(search.toLowerCase()) ||
-    e.tags.some(t=>t.toLowerCase().includes(search.toLowerCase()))
+    (e.tags||[]).some(t=>t.toLowerCase().includes(search.toLowerCase()))
   );
 
   return (

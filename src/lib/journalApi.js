@@ -40,6 +40,23 @@ export async function createEntry(entry) {
   return toEntry(data);
 }
 
+export async function updateEntry(id, entry) {
+  const { data, error } = await supabase
+    .from('journal_entries')
+    .update({
+      title: entry.title,
+      body: entry.body,
+      tags: entry.tags,
+      location: entry.location,
+      observing_time: entry.observingTime,
+    })
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return toEntry(data);
+}
+
 export async function deleteEntry(id) {
   const { error } = await supabase
     .from('journal_entries')

@@ -11,7 +11,9 @@ import DeepSkyDrawer from './components/DeepSkyDrawer';
 import Journal from './components/Journal';
 import AuthModal from './components/AuthModal';
 import { useAuth } from './utils/useAuth';
+import { useJournal } from './utils/useJournal';
 import { supabase } from './lib/supabase';
+import EntriesPage from './components/EntriesPage';
 import UserMenu from './components/UserMenu';
 import ProfileSettings from './components/ProfileSettings';
 import MoonPanel from './components/MoonPanel';
@@ -42,6 +44,7 @@ export default function App() {
   const [showReset,  setShowReset]  = useState(false);
   const [showLayers, setShowLayers] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [showEntries, setShowEntries] = useState(() => window.location.hash === '#/entries');
   const journalRef = useRef(null);
 
   const [layers, setLayers] = useState(()=>{
@@ -55,7 +58,23 @@ export default function App() {
   });
 
   const { user, signOut, refresh } = useAuth();
+  const journal = useJournal(user?.id);
   const mapRef = useRef(null);
+
+  useEffect(() => {
+    const onHash = () => setShowEntries(window.location.hash === '#/entries');
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const openEntries = () => {
+    window.location.hash = '#/entries';
+    setShowEntries(true);
+  };
+  const closeEntries = () => {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    setShowEntries(false);
+  };
 
   // Open the reset-password screen when a recovery link is followed
   useEffect(() => {
@@ -209,7 +228,7 @@ export default function App() {
             <UserMenu
               user={user}
               onOpenProfile={() => setShowProfile(true)}
-              onOpenEntries={() => journalRef.current?.open()}
+              onOpenEntries={openEntries}
               onSignOut={signOut}
             />
           ):(
@@ -261,7 +280,7 @@ export default function App() {
             />
           </div>
           <div style={{marginTop:8,display:'flex',justifyContent:'flex-end',position:'relative'}}>
-            <Journal ref={journalRef} location={location} observingTime={observingTime} user={user}/>
+            <Journal ref={journalRef} location={location} observingTime={observingTime} user={user} journal={journal}/>
           </div>
         </div>
       </div>
@@ -301,6 +320,12 @@ export default function App() {
 
       {/* Profile settings */}
       {showProfile&&user&&<ProfileSettings user={user} onClose={()=>setShowProfile(false)} onUpdated={refresh}/>}
+
+      {/* Entries page */}
+      {showEntries&&<EntriesPage
+        user={user} journal={journal} onClose={closeEntries}
+        location={location} observingTime={observingTime}
+      />}
 
       {/* First-visit hint */}
       <OnboardHint/>
