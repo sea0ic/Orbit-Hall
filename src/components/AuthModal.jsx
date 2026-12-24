@@ -1,34 +1,38 @@
 import { useState, useEffect } from 'react';
+import { supabase } from '../lib/supabase';
 
 /**
- * Auth modal — localStorage-based for now.
- * Architecture is ready to swap the localStorage calls for a real API
- * (Supabase, Firebase, your own backend) when you're ready.
- *
- * Stored users: nsj_users = [ { email, passwordHash, name, createdAt } ]
- * Current session: nsj_session = { email, name }
+ * Auth modal — backed by Supabase Auth (email + password).
+ * Sign-up stores the display name in user metadata; sign-in returns the
+ * Supabase session. The app reads { name, email } from the session user.
  */
 
-const USERS_KEY   = 'nsj_users';
-const SESSION_KEY = 'nsj_session';
-
-function hashPassword(pw) {
-  // Simple deterministic hash — NOT cryptographically secure.
-  // Replace with bcrypt/Argon2 when using a real backend.
-  let h = 5381;
-  for (let i = 0; i < pw.length; i++) h = ((h << 5) + h) ^ pw.charCodeAt(i);
-  return (h >>> 0).toString(16);
+function toUser(sessionUser) {
+  if (!sessionUser) return null;
+  return {
+    email: sessionUser.email || '',
+    name: sessionUser.user_metadata?.name || sessionUser.email?.split('@')[0] || '',
+  };
 }
 
 export function useAuth() {
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }
-    catch { return null; }
-  });
-  const signOut = () => { localStorage.removeItem(SESSION_KEY); setUser(null); };
-  const refresh = () => {
-    try { setUser(JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')); }
-    catch { setUser(null); }
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (alive) setUser(toUser(data.session?.user));
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(toUser(session?.user));
+    });
+    return () => { alive = false; sub.subscription.unsubscribe(); };
+  }, []);
+
+  const signOut = async () => { await supabase.auth.signOut(); };
+  const refresh = async () => {
+    const { data } = await supabase.auth.getSession();
+    setUser(toUser(data.session?.user));
   };
   return { user, signOut, refresh };
 }
@@ -56,37 +60,39 @@ export default function AuthModal({ onClose, onAuth }) {
     return null;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError(''); setSuccess('');
     const err = validate(); if (err) { setError(err); return; }
     setLoading(true);
 
-    setTimeout(() => { // simulate async
-      const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-      const hash  = hashPassword(password);
-
+    try {
       if (mode === 'signup') {
-        if (users.find(u => u.email === email.toLowerCase())) {
-          setError('An account with this email already exists.'); setLoading(false); return;
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { data: { name: name.trim() } },
+        });
+        if (error) throw error;
+        if (data.session) {
+          setSuccess(`Welcome, ${name.trim()}!`);
+          setTimeout(() => { onAuth(toUser(data.session.user)); onClose(); }, 900);
+        } else {
+          setSuccess('Check your email to confirm your account, then sign in.');
         }
-        const newUser = { email: email.toLowerCase(), passwordHash: hash, name: name.trim(), createdAt: new Date().toISOString() };
-        localStorage.setItem(USERS_KEY, JSON.stringify([...users, newUser]));
-        const session = { email: newUser.email, name: newUser.name };
-        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-        setSuccess(`Welcome, ${newUser.name}!`);
-        setTimeout(() => { onAuth(session); onClose(); }, 900);
-
       } else {
-        const found = users.find(u => u.email === email.toLowerCase() && u.passwordHash === hash);
-        if (!found) { setError('Incorrect email or password.'); setLoading(false); return; }
-        const session = { email: found.email, name: found.name };
-        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-        setSuccess(`Welcome back, ${found.name}!`);
-        setTimeout(() => { onAuth(session); onClose(); }, 700);
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) throw error;
+        setSuccess('Welcome back!');
+        setTimeout(() => { onAuth(toUser(data.user)); onClose(); }, 700);
       }
+    } catch (err) {
+      setError(err.message || 'Something went wrong.');
       setLoading(false);
-    }, 300);
+    }
   };
 
   return (
@@ -116,7 +122,7 @@ export default function AuthModal({ onClose, onAuth }) {
             <div style={{ color:'#f2f2f2', fontSize:'18px', fontWeight:600 }}>
               {mode === 'signin' ? 'Sign in' : 'Create account'}
             </div>
-            <div style={{ color:'#828282', fontSize:'12px', marginTop:2 }}>Night Sky Journal</div>
+            <div style={{ color:'#828282', fontSize:'12px', marginTop:2 }}>Orbit Hall</div>
           </div>
           <button onClick={onClose} style={{ marginLeft:'auto', background:'none', border:'none',
             cursor:'pointer', color:'#828282', padding:4, transition:'color 120ms' }}
@@ -188,8 +194,8 @@ export default function AuthModal({ onClose, onAuth }) {
 
         {mode === 'signin' && (
           <div style={{ marginTop:10, textAlign:'center', color:'#7d7d7d', fontSize:'11px', lineHeight:1.5 }}>
-            Data is stored locally in your browser.<br/>
-            Cloud sync coming in a future update.
+            Your account syncs across devices.<br/>
+            Powered by Supabase.
           </div>
         )}
       </div>

@@ -30,10 +30,3 @@ npm run build                    # production build
   `scripts/prepareMilkyway.cjs` cuts it into `public/textures/milkyway.jpg`
   (a 2:1 Galactic equirectangular map). A credit is shown in the app.
 - **Ephemerides** — astronomy-engine.
-
-## Legal
-
-This project re-implements the look of Stellarium Web without reusing any of
-its code or assets. Stellarium Web Engine is AGPL-3.0 and its landscapes and
-constellation artwork carry their own restrictive licences, so none of it is
-copied here.
