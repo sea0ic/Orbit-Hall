@@ -96,13 +96,13 @@ function ConstellationDrawing({ id, style }) {
         if (!pts.has(a) || !pts.has(b)) return null;
         const [x1, y1] = xy(a), [x2, y2] = xy(b);
         return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2}
-          stroke="#fff" strokeWidth="0.9" strokeOpacity="0.7"/>;
+          stroke="#fff" strokeWidth="1.15" strokeOpacity="0.95"/>;
       })}
       {[...pts.keys()].map(sid => {
         const [x, y] = xy(sid);
         return <g key={sid}>
-          <circle cx={x} cy={y} r="3.2" fill="#000" stroke="#fff" strokeWidth="0.9"/>
-          <circle cx={x} cy={y} r="1" fill="#fff"/>
+          <circle cx={x} cy={y} r="3.6" fill="#000" stroke="#fff" strokeWidth="1.1"/>
+          <circle cx={x} cy={y} r="1.3" fill="#fff"/>
         </g>;
       })}
     </svg>
@@ -110,14 +110,14 @@ function ConstellationDrawing({ id, style }) {
 }
 
 const BACKDROP = [
-  ['orion',         { top: '6%',  left: '4%',  opacity: 0.20, transform: 'rotate(-8deg)' }],
-  ['ursa-major',    { top: '14%', right: '3%', opacity: 0.18, transform: 'rotate(12deg)' }],
-  ['cassiopeia',    { top: '44%', left: '1%',  opacity: 0.17, transform: 'rotate(6deg)' }],
-  ['cygnus',        { top: '48%', right: '5%', opacity: 0.18, transform: 'rotate(-14deg)' }],
-  ['leo',           { top: '74%', left: '8%',  opacity: 0.16, transform: 'rotate(9deg)' }],
-  ['scorpius',      { top: '78%', right: '2%', opacity: 0.17, transform: 'rotate(-6deg)' }],
-  ['lyra',          { top: '30%', left: '42%', opacity: 0.10, transform: 'rotate(18deg)' }],
-  ['gemini',        { top: '62%', left: '38%', opacity: 0.10, transform: 'rotate(-10deg)' }],
+  ['orion',         { top: '6%',  left: '4%',  opacity: 0.42, transform: 'rotate(-8deg)' }],
+  ['ursa-major',    { top: '14%', right: '3%', opacity: 0.40, transform: 'rotate(12deg)' }],
+  ['cassiopeia',    { top: '44%', left: '1%',  opacity: 0.38, transform: 'rotate(6deg)' }],
+  ['cygnus',        { top: '48%', right: '5%', opacity: 0.40, transform: 'rotate(-14deg)' }],
+  ['leo',           { top: '74%', left: '8%',  opacity: 0.36, transform: 'rotate(9deg)' }],
+  ['scorpius',      { top: '78%', right: '2%', opacity: 0.38, transform: 'rotate(-6deg)' }],
+  ['lyra',          { top: '30%', left: '42%', opacity: 0.24, transform: 'rotate(18deg)' }],
+  ['gemini',        { top: '62%', left: '38%', opacity: 0.24, transform: 'rotate(-10deg)' }],
 ];
 
 export default function LoresPage({ onClose }) {
