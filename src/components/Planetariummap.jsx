@@ -231,7 +231,7 @@ function bodyTexture(id) {
   if (!BODY_TEXTURES[id]) {
     const img = new Image();
     img.onload = () => window.dispatchEvent(new Event('resize'));
-    img.src = `/textures/bodies/${id}.jpg`;
+    img.src = `${import.meta.env.BASE_URL}textures/bodies/${id}.jpg`;
     BODY_TEXTURES[id] = img;
   }
   const img = BODY_TEXTURES[id];
