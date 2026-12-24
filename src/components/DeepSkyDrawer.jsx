@@ -44,7 +44,7 @@ export default function DeepSkyDrawer({ object: obj, onClose }) {
   const handleClose = () => { setVisible(false); setTimeout(onClose, 220); };
 
   if (!obj) return null;
-  const meta = TYPE_META[obj.type] || { label: obj.type, color:'#a0bcd8', icon:'✦' };
+  const meta = TYPE_META[obj.type] || { label: obj.type, color:'#e4e4e4', icon:'✦' };
 
   return (
     <div onClick={e=>e.stopPropagation()} style={{
@@ -54,13 +54,13 @@ export default function DeepSkyDrawer({ object: obj, onClose }) {
     }}>
       <div style={{
         width:'100%', maxWidth:560,
-        background:'rgba(4,8,18,0.96)',
-        border:'1px solid rgba(140,175,230,0.18)',
+        background:'rgba(16,16,16,0.96)',
+        border:'1px solid rgba(255,255,255,0.189)',
         borderBottom:'none', borderRadius:'16px 16px 0 0',
         backdropFilter:'blur(22px) saturate(1.5)',
         boxShadow:`
-          0 0 0 1px rgba(160,188,216,0.05) inset,
-          0 -12px 60px rgba(0,0,0,0.8),
+          0 0 0 1px rgba(255,255,255,0.053) inset,
+          0 -12px 60px rgba(16,16,16,0.8),
           0 0 40px ${meta.color}08
         `,
         transform: visible ? 'translateY(0)' : 'translateY(100%)',
@@ -70,7 +70,7 @@ export default function DeepSkyDrawer({ object: obj, onClose }) {
       }}>
         {/* Drag handle */}
         <div style={{ display:'flex', justifyContent:'center', padding:'10px 0 0' }}>
-          <div style={{ width:36, height:4, borderRadius:2, background:'rgba(120,160,220,0.18)' }}/>
+          <div style={{ width:36, height:4, borderRadius:2, background:'rgba(255,255,255,0.189)' }}/>
         </div>
 
         {/* Header */}
@@ -102,11 +102,11 @@ export default function DeepSkyDrawer({ object: obj, onClose }) {
                 borderRadius:4, padding:'1px 7px',
               }}>{meta.label}</span>
             </div>
-            <div style={{ color:'#5878a0', fontSize:'12px', marginTop:3, display:'flex', gap:10, flexWrap:'wrap' }}>
+            <div style={{ color:'#a6a6a6', fontSize:'12px', marginTop:3, display:'flex', gap:10, flexWrap:'wrap' }}>
               <span>{obj.id}</span>
               {obj.constellation && <span>· {obj.constellation}</span>}
               {obj.season && (
-                <span style={{ color:'#a0bcd8' }}>
+                <span style={{ color:'#e4e4e4' }}>
                   · Best: {obj.season}
                 </span>
               )}
@@ -115,11 +115,11 @@ export default function DeepSkyDrawer({ object: obj, onClose }) {
 
           <button onClick={handleClose} style={{
             background:'none', border:'none', cursor:'pointer',
-            color:'#3d5070', padding:4, flexShrink:0,
+            color:'#828282', padding:4, flexShrink:0,
             borderRadius:6, transition:'color 120ms, background 120ms',
           }}
-            onMouseEnter={e=>{e.currentTarget.style.color='#a0bcd8';e.currentTarget.style.background='rgba(160,188,216,0.08)';}}
-            onMouseLeave={e=>{e.currentTarget.style.color='#3d5070';e.currentTarget.style.background='none';}}
+            onMouseEnter={e=>{e.currentTarget.style.color='#e4e4e4';e.currentTarget.style.background='rgba(255,255,255,0.084)';}}
+            onMouseLeave={e=>{e.currentTarget.style.color='#828282';e.currentTarget.style.background='none';}}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
@@ -131,8 +131,8 @@ export default function DeepSkyDrawer({ object: obj, onClose }) {
         <div style={{
           display:'flex', gap:0,
           margin:'12px 20px 0',
-          background:'rgba(255,255,255,0.025)',
-          border:'1px solid rgba(140,175,230,0.10)',
+          background:'rgba(255,255,255,0.034)',
+          border:'1px solid rgba(255,255,255,0.105)',
           borderRadius:8, overflow:'hidden',
         }}>
           {[
@@ -143,23 +143,23 @@ export default function DeepSkyDrawer({ object: obj, onClose }) {
           ].map((s,i,arr) => (
             <div key={s.label} style={{
               flex:1, padding:'8px 0', textAlign:'center',
-              borderRight: i<arr.length-1 ? '1px solid rgba(140,175,230,0.08)' : 'none',
+              borderRight: i<arr.length-1 ? '1px solid rgba(255,255,255,0.084)' : 'none',
             }}>
-              <div style={{ color:'#2d4055', fontSize:'9px', letterSpacing:'0.1em', textTransform:'uppercase' }}>{s.label}</div>
-              <div style={{ color:'#d0dce8', fontSize:'12px', fontFamily:'Space Mono,monospace', marginTop:2 }}>{s.value}</div>
+              <div style={{ color:'#7d7d7d', fontSize:'9px', letterSpacing:'0.1em', textTransform:'uppercase' }}>{s.label}</div>
+              <div style={{ color:'#eeeeee', fontSize:'12px', fontFamily:'Space Mono,monospace', marginTop:2 }}>{s.value}</div>
             </div>
           ))}
         </div>
 
         {/* Tabs */}
-        <div style={{ display:'flex', borderBottom:'1px solid rgba(120,160,220,0.10)', margin:'12px 20px 0', gap:2 }}>
+        <div style={{ display:'flex', borderBottom:'1px solid rgba(255,255,255,0.105)', margin:'12px 20px 0', gap:2 }}>
           {[['overview','Overview'],['coords','Coords'],['about','About']].map(([id,label])=>(
             <button key={id} onClick={()=>setTab(id)} style={{
               background:'none', border:'none', cursor:'pointer',
               padding:'6px 14px 10px',
-              color: tab===id ? '#a0bcd8' : '#3d5070',
+              color: tab===id ? '#e4e4e4' : '#828282',
               fontSize:'12px', fontWeight: tab===id ? 600 : 400,
-              borderBottom: tab===id ? '2px solid #a0bcd8' : '2px solid transparent',
+              borderBottom: tab===id ? '2px solid #e4e4e4' : '2px solid transparent',
               marginBottom:'-1px', transition:'color 160ms',
             }}>{label}</button>
           ))}
@@ -196,7 +196,7 @@ function OverviewTab({ obj, meta }) {
           <div style={{ color: isVisible ? '#78c8a0' : '#c87860', fontSize:'12px', fontWeight:600 }}>
             {isVisible ? 'Visible now' : 'Below horizon'}
           </div>
-          <div style={{ color:'#3d5070', fontSize:'11px', marginTop:1 }}>
+          <div style={{ color:'#828282', fontSize:'11px', marginTop:1 }}>
             {isVisible
               ? `Altitude ${obj.altitude?.toFixed(1)}° · Azimuth ${obj.azimuth?.toFixed(1)}°`
               : `Best season: ${obj.season || 'check star charts'}`}
@@ -216,13 +216,13 @@ function OverviewTab({ obj, meta }) {
 
       {/* Observing tip */}
       <div style={{
-        background:'rgba(160,188,216,0.05)',
-        border:'1px solid rgba(160,188,216,0.12)',
+        background:'rgba(255,255,255,0.053)',
+        border:'1px solid rgba(255,255,255,0.127)',
         borderLeft:`3px solid ${meta.color}`,
         borderRadius:'0 8px 8px 0', padding:'9px 12px',
       }}>
-        <div style={{ color:'#5878a0', fontSize:'10px', letterSpacing:'0.08em', marginBottom:4 }}>OBSERVING TIP</div>
-        <div style={{ color:'#b8cce0', fontSize:'12px', lineHeight:1.65 }}>
+        <div style={{ color:'#a6a6a6', fontSize:'10px', letterSpacing:'0.08em', marginBottom:4 }}>OBSERVING TIP</div>
+        <div style={{ color:'#dedede', fontSize:'12px', lineHeight:1.65 }}>
           {getObservingTip(obj.type, obj.mag)}
         </div>
       </div>
@@ -247,13 +247,13 @@ function CoordsTab({ obj }) {
 
 function AboutTab({ obj, meta }) {
   if (!obj.desc) return (
-    <p style={{ color:'#3d5070', fontSize:'13px', lineHeight:1.7, margin:0 }}>
+    <p style={{ color:'#828282', fontSize:'13px', lineHeight:1.7, margin:0 }}>
       No description available for this object.
     </p>
   );
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
-      <p style={{ margin:0, color:'#c0d0e4', fontSize:'13px', lineHeight:1.8 }}>{obj.desc}</p>
+      <p style={{ margin:0, color:'#e6e6e6', fontSize:'13px', lineHeight:1.8 }}>{obj.desc}</p>
       <div style={{
         background:`${meta.color}08`,
         border:`1px solid ${meta.color}18`,
@@ -265,7 +265,7 @@ function AboutTab({ obj, meta }) {
           <div style={{ color:meta.color, fontSize:'11px', fontWeight:600, marginBottom:3 }}>
             {meta.label} · {obj.id}
           </div>
-          <div style={{ color:'#5878a0', fontSize:'11px', lineHeight:1.6 }}>
+          <div style={{ color:'#a6a6a6', fontSize:'11px', lineHeight:1.6 }}>
             {fmtDist(obj.dist)} away · {fmtSize(obj.size)} apparent size · Magnitude {obj.mag?.toFixed(1)}
           </div>
         </div>
@@ -277,11 +277,11 @@ function AboutTab({ obj, meta }) {
 function Cell({ label, value, mono, accent, highlight }) {
   return (
     <div>
-      <div style={{ color:'#2d4055', fontSize:'10px', letterSpacing:'0.06em', textTransform:'uppercase', marginBottom:2 }}>
+      <div style={{ color:'#7d7d7d', fontSize:'10px', letterSpacing:'0.06em', textTransform:'uppercase', marginBottom:2 }}>
         {label}
       </div>
       <div style={{
-        color: accent || (highlight ? '#78c8a0' : '#d0dce8'),
+        color: accent || (highlight ? '#78c8a0' : '#eeeeee'),
         fontSize: mono ? '11px' : '13px',
         fontFamily: mono ? 'Space Mono,monospace' : 'Inter,sans-serif',
         lineHeight:1.4,

@@ -104,17 +104,17 @@ export default function SearchBar({ onSelectResult, onToggleUI, uiVisible }) {
       {/* Input row */}
       <div style={{
         display:'flex', alignItems:'center', gap:8,
-        background: focused ? 'rgba(8, 14, 28, 0.92)' : 'rgba(6, 10, 18, 0.80)',
-        border: `1px solid ${focused ? 'rgba(160,188,216,0.25)' : 'rgba(120,160,220,0.13)'}`,
+        background: focused ? 'rgba(16,16,16,0.92)' : 'rgba(16,16,16,0.80)',
+        border: `1px solid ${focused ? 'rgba(255,255,255,0.263)' : 'rgba(255,255,255,0.136)'}`,
         borderRadius:8, padding:'0 10px',
         backdropFilter:'blur(14px)',
         height:38, width:300,
         transition:'border-color 160ms, background 160ms',
-        boxShadow: focused ? '0 0 0 3px rgba(160,188,216,0.07)' : 'none',
+        boxShadow: focused ? '0 0 0 3px rgba(255,255,255,0.074)' : 'none',
       }}>
         <svg width="13" height="13" viewBox="0 0 14 14" fill="none" style={{ flexShrink:0, opacity:0.5 }}>
-          <circle cx="6" cy="6" r="4.5" stroke="#a0bcd8" strokeWidth="1.4"/>
-          <path d="M9.5 9.5l2.5 2.5" stroke="#a0bcd8" strokeWidth="1.4" strokeLinecap="round"/>
+          <circle cx="6" cy="6" r="4.5" stroke="#e4e4e4" strokeWidth="1.4"/>
+          <path d="M9.5 9.5l2.5 2.5" stroke="#e4e4e4" strokeWidth="1.4" strokeLinecap="round"/>
         </svg>
 
         <input
@@ -128,18 +128,18 @@ export default function SearchBar({ onSelectResult, onToggleUI, uiVisible }) {
           placeholder="Search stars, planets, constellations…"
           style={{
             flex:1, background:'transparent', border:'none', outline:'none',
-            color:'#e8edf5', fontSize:'13px', fontFamily:'Inter, sans-serif',
-            caretColor:'#a0bcd8',
+            color:'#f2f2f2', fontSize:'13px', fontFamily:'Inter, sans-serif',
+            caretColor:'#e4e4e4',
           }}
         />
 
         {query && (
           <button onClick={() => { setQuery(''); setSuggestions([]); setOpen(false); }}
-            style={{ background:'none', border:'none', cursor:'pointer', color:'#3d5070',
+            style={{ background:'none', border:'none', cursor:'pointer', color:'#828282',
               padding:'2px', flexShrink:0, display:'flex', alignItems:'center',
               transition:'color 160ms' }}
-            onMouseEnter={e=>e.currentTarget.style.color='#7a90b0'}
-            onMouseLeave={e=>e.currentTarget.style.color='#3d5070'}
+            onMouseEnter={e=>e.currentTarget.style.color='#bebebe'}
+            onMouseLeave={e=>e.currentTarget.style.color='#828282'}
           >
             <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
               <path d="M1.5 1.5l8 8M9.5 1.5l-8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
@@ -147,17 +147,17 @@ export default function SearchBar({ onSelectResult, onToggleUI, uiVisible }) {
           </button>
         )}
 
-        <div style={{ width:1, height:16, background:'rgba(120,160,220,0.1)', margin:'0 2px' }} />
+        <div style={{ width:1, height:16, background:'rgba(255,255,255,0.105)', margin:'0 2px' }} />
 
         <button onClick={onToggleUI} title={uiVisible ? 'Hide controls (H)' : 'Show controls (H)'}
           style={{
             background:'none', border:'none', cursor:'pointer',
-            color: uiVisible ? '#7a90b0' : '#3d5070',
+            color: uiVisible ? '#bebebe' : '#828282',
             padding:'2px', flexShrink:0, display:'flex', alignItems:'center',
             transition:'color 160ms',
           }}
-          onMouseEnter={e=>e.currentTarget.style.color='#a0bcd8'}
-          onMouseLeave={e=>e.currentTarget.style.color = uiVisible ? '#7a90b0' : '#3d5070'}
+          onMouseEnter={e=>e.currentTarget.style.color='#e4e4e4'}
+          onMouseLeave={e=>e.currentTarget.style.color = uiVisible ? '#bebebe' : '#828282'}
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <rect x="2" y="3.5" width="10" height="1.3" rx="0.65" fill="currentColor"/>
@@ -171,11 +171,11 @@ export default function SearchBar({ onSelectResult, onToggleUI, uiVisible }) {
       {open && (
         <div style={{
           position:'absolute', top:'calc(100% + 5px)', left:0, right:0,
-          background:'rgba(5, 9, 20, 0.97)',
-          border:'1px solid rgba(120,160,220,0.14)',
+          background:'rgba(16,16,16,0.97)',
+          border:'1px solid rgba(255,255,255,0.147)',
           borderRadius:8, backdropFilter:'blur(20px)',
           zIndex:200, overflow:'hidden',
-          boxShadow:'0 12px 40px rgba(0,0,0,0.7)',
+          boxShadow:'0 12px 40px rgba(16,16,16,0.7)',
           animation:'fadeSlideDown 110ms ease',
         }}>
           <ul ref={listRef} style={{ listStyle:'none', maxHeight:300, overflowY:'auto' }}>
@@ -186,35 +186,35 @@ export default function SearchBar({ onSelectResult, onToggleUI, uiVisible }) {
                   onMouseEnter={() => setActiveIndex(i)}
                   style={{
                     width:'100%', textAlign:'left',
-                    background: i === activeIndex ? 'rgba(120,160,220,0.09)' : 'transparent',
+                    background: i === activeIndex ? 'rgba(255,255,255,0.095)' : 'transparent',
                     border:'none', cursor:'pointer',
                     padding:'9px 12px',
                     display:'flex', alignItems:'center', gap:10,
-                    borderBottom: i < suggestions.length - 1 ? '1px solid rgba(120,160,220,0.06)' : 'none',
+                    borderBottom: i < suggestions.length - 1 ? '1px solid rgba(255,255,255,0.063)' : 'none',
                     transition:'background 80ms',
                   }}
                 >
                   {typeIcon(item.type)}
                   <span style={{ flex:1, minWidth:0 }}>
-                    <div style={{ color:'#e8edf5', fontSize:'13px', fontWeight:500 }}>
+                    <div style={{ color:'#f2f2f2', fontSize:'13px', fontWeight:500 }}>
                       {highlight(item.label, query)}
                     </div>
-                    <div style={{ color:'#4a6080', fontSize:'11px', fontFamily:'Space Mono, monospace', marginTop:1 }}>
+                    <div style={{ color:'#959595', fontSize:'11px', fontFamily:'Space Mono, monospace', marginTop:1 }}>
                       {item.sub}
                     </div>
                   </span>
                   <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ opacity:0.3, flexShrink:0 }}>
-                    <path d="M3 5h4M5 3l2 2-2 2" stroke="#a0bcd8" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M3 5h4M5 3l2 2-2 2" stroke="#e4e4e4" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                 </button>
               </li>
             ))}
           </ul>
-          <div style={{ padding:'6px 12px', borderTop:'1px solid rgba(120,160,220,0.07)',
+          <div style={{ padding:'6px 12px', borderTop:'1px solid rgba(255,255,255,0.074)',
             display:'flex', gap:12, alignItems:'center' }}>
-            <span style={{ color:'#2d4060', fontSize:'10px' }}>↑↓ navigate</span>
-            <span style={{ color:'#2d4060', fontSize:'10px' }}>↵ select</span>
-            <span style={{ color:'#2d4060', fontSize:'10px' }}>esc dismiss</span>
+            <span style={{ color:'#7d7d7d', fontSize:'10px' }}>↑↓ navigate</span>
+            <span style={{ color:'#7d7d7d', fontSize:'10px' }}>↵ select</span>
+            <span style={{ color:'#7d7d7d', fontSize:'10px' }}>esc dismiss</span>
           </div>
         </div>
       )}
@@ -236,18 +236,18 @@ function highlight(text, query) {
   return (
     <>
       {text.slice(0, i)}
-      <span style={{ color:'#a0bcd8', fontWeight:700 }}>{text.slice(i, i + query.length)}</span>
+      <span style={{ color:'#e4e4e4', fontWeight:700 }}>{text.slice(i, i + query.length)}</span>
       {text.slice(i + query.length)}
     </>
   );
 }
 
 const StarIcon = () => (
-  <span style={{ width:22, height:22, borderRadius:'50%', background:'rgba(160,188,216,0.1)',
+  <span style={{ width:22, height:22, borderRadius:'50%', background:'rgba(255,255,255,0.105)',
     display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
     <svg width="9" height="9" viewBox="0 0 9 9">
-      <circle cx="4.5" cy="4.5" r="2" fill="#a0bcd8"/>
-      <circle cx="4.5" cy="4.5" r="1" fill="#e0f0ff"/>
+      <circle cx="4.5" cy="4.5" r="2" fill="#e4e4e4"/>
+      <circle cx="4.5" cy="4.5" r="1" fill="#f4f4f4"/>
     </svg>
   </span>
 );

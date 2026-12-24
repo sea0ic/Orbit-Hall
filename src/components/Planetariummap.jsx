@@ -1,9 +1,9 @@
 import { useRef, useEffect, useCallback, forwardRef, useImperativeHandle, useState } from 'react';
-import { equatorialToHorizon, projectToCanvas, horizonToGalactic, localSiderealTime } from '../utils/skyCalculations';
+import { makeJ2000Rotator, j2000ToHorizon, projectToCanvas } from '../utils/skyCalculations';
 import { drawStar, drawFaintStar, starVisuals } from '../utils/starRenderer';
 import { StarFieldGL } from '../utils/starFieldGL';
 import { STARS } from '../data/stars';
-import { CONSTELLATIONS } from '../data/constellations';
+import { CONSTELLATION_LINES } from '../data/constellationLines';
 import { MESSIER } from '../data/messier';
 import { computePlanetPositions } from '../utils/planetCalculations';
 import { getMoonData } from '../utils/moonCalculations';
@@ -50,32 +50,60 @@ const D2R = Math.PI / 180;
 let mwBuf = null;
 
 const SKY_STOPS = [
-  [0,  [44, 57, 84]],   // horizon haze
-  [2,  [30, 41, 64]],
-  [6,  [19, 27, 45]],
-  [14, [11, 17, 31]],
-  [30, [7, 11, 21]],
-  [55, [5, 7, 13]],
-  [90, [3, 5, 10]],     // zenith
+  [0,  [70, 72, 84]],   // horizon haze
+  [2,  [56, 58, 70]],
+  [6,  [44, 46, 57]],
+  [14, [34, 36, 46]],
+  [30, [25, 27, 36]],
+  [55, [18, 20, 28]],
+  [90, [13, 15, 22]],   // zenith
 ];
 
 const rgbCss = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
-// Silhouetted trees: [azimuth°, height°, half-width°]
-const TREES = [
-  [6, 3.6, 1.00], [10, 2.8, 0.80],
-  [30, 4.2, 1.10], [35, 3.0, 0.85], [40, 2.4, 0.70],
-  [58, 3.4, 0.95],
-  [86, 4.4, 1.20], [92, 3.2, 0.90], [99, 2.6, 0.75],
-  [128, 3.0, 0.90],
-  [152, 4.0, 1.15], [158, 3.1, 0.90],
-  [186, 3.6, 1.00], [192, 2.7, 0.80],
-  [220, 4.2, 1.10],
-  [248, 3.3, 0.95], [254, 4.5, 1.20],
-  [286, 3.0, 0.90], [292, 3.8, 1.05],
-  [318, 4.3, 1.15], [325, 2.9, 0.85],
-  [344, 3.5, 1.00], [350, 2.6, 0.80],
+// ── Layered landscape silhouette ────────────────────────────────────────────
+// Deterministic ridged-noise mountain ranges + a conifer treeline, anchored to
+// true azimuth/altitude so the terrain rotates with the sky.
+function hash1(n) {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+function noise1(x) {
+  const i = Math.floor(x), f = x - i;
+  const u = f * f * (3 - 2 * f);
+  return hash1(i) * (1 - u) + hash1(i + 1) * u;
+}
+
+function ridged(x, octaves) {
+  let sum = 0, amp = 0.5, freq = 1, norm = 0;
+  for (let k = 0; k < octaves; k++) {
+    const n = 1 - Math.abs(2 * noise1(x * freq + k * 17.7) - 1);
+    sum += amp * n * n;
+    norm += amp;
+    freq *= 2.07; amp *= 0.5;
+  }
+  return sum / norm;
+}
+
+const MOUNTAIN_LAYERS = [
+  { base: 2.6, amp: 4.2, freq: 0.075, seed: 11.3, octaves: 5, fill: '#0b0b0d', rim: 'rgba(190,190,195,0.10)' },
+  { base: 1.5, amp: 2.9, freq: 0.11,  seed: 47.9, octaves: 5, fill: '#060607', rim: 'rgba(150,150,155,0.06)' },
+  { base: 0.5, amp: 1.6, freq: 0.17,  seed: 93.1, octaves: 4, fill: '#000000', rim: null },
 ];
+
+function ridgeAlt(az, cfg) {
+  return Math.max(0.15, cfg.base + cfg.amp * (ridged(az * cfg.freq + cfg.seed, cfg.octaves) - 0.36));
+}
+
+// Spruce/pine treeline along the foreground ridge: [azimuth°, height°, half-width°]
+const PINES = [];
+for (let i = 0; i < 240; i++) {
+  const az = ((i * 360) / 240 + (hash1(i + 91.7) - 0.5) * 1.5 + 360) % 360;
+  const h = 0.75 + hash1(i + 12.3) * 2.05;
+  const w = 0.18 + hash1(i + 44.1) * 0.22;
+  PINES.push([az, h, w]);
+}
 
 function altToScreenY(alt, camAlt, cy, scale) {
   const rel = Math.max(-88, Math.min(88, alt - camAlt));
@@ -88,22 +116,6 @@ function horizonScreenY(camAlt, cy, scale) {
 
 function azDelta(a, camAz) {
   return ((a - camAz + 540) % 360) - 180;
-}
-
-function ridgeHeight(az) {
-  const r = az * D2R;
-  let h = 2.2
-        + 1.50 * Math.sin(r * 1.7 + 0.7)
-        + 0.90 * Math.sin(r * 3.9 + 2.1)
-        + 0.45 * Math.sin(r * 8.3 + 4.2)
-        + 0.22 * Math.sin(r * 17.1 + 1.3);
-  h = Math.max(0.4, h);
-  for (let i = 0; i < TREES.length; i++) {
-    const [t, th, sig] = TREES[i];
-    const d = azDelta(az, t);
-    h += th * Math.exp(-(d * d) / (2 * sig * sig));
-  }
-  return h;
 }
 
 function drawSky(ctx, W, H, camAlt, cy, scale, horizonY) {
@@ -119,12 +131,12 @@ function drawSky(ctx, W, H, camAlt, cy, scale, horizonY) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, H);
 
-  // Light-pollution glow hugging the horizon.
+  // Soft neutral glow hugging the horizon.
   const glowH = Math.max(26, 7 * D2R * scale);
   const glow = ctx.createLinearGradient(0, horizonY, 0, horizonY - glowH);
-  glow.addColorStop(0,    'rgba(140,164,205,0.16)');
-  glow.addColorStop(0.45, 'rgba(90,114,155,0.055)');
-  glow.addColorStop(1,    'rgba(90,114,155,0)');
+  glow.addColorStop(0,    'rgba(195,200,215,0.26)');
+  glow.addColorStop(0.45, 'rgba(155,160,178,0.11)');
+  glow.addColorStop(1,    'rgba(155,160,178,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, horizonY - glowH, W, glowH);
 }
@@ -134,28 +146,67 @@ function drawGround(ctx, W, H, camAz, camAlt, fov, cx, cy, scale, horizonY) {
 
   const cosAlt = Math.cos(camAlt * D2R);
   const half = Math.min(80, Math.atan((W * 0.78) * cosAlt / scale) / D2R + 4);
-  const steps = 150;
+  const steps = 200;
+  const azToX = az => cx + (Math.tan(azDelta(az, camAz) * D2R) / cosAlt) * scale;
+  const altToY = alt => horizonY - alt * D2R * scale;
 
-  const pts = [];
-  for (let i = 0; i <= steps; i++) {
-    const az = camAz - half + (2 * half * i) / steps;
-    const x = cx + (Math.tan(azDelta(az, camAz) * D2R) / cosAlt) * scale;
-    pts.push({ x, y: horizonY - ridgeHeight(az) * D2R * scale });
+  for (let li = 0; li < MOUNTAIN_LAYERS.length; li++) {
+    const cfg = MOUNTAIN_LAYERS[li];
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const az = camAz - half + (2 * half * i) / steps;
+      pts.push({ x: azToX(az), y: altToY(ridgeAlt(az, cfg)) });
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.moveTo(-60, H + 80);
+    for (let i = 0; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.lineTo(W + 60, H + 80);
+    ctx.closePath();
+    ctx.fillStyle = cfg.fill;
+    ctx.fill();
+
+    if (cfg.rim) {
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
+        else ctx.lineTo(pts[i].x, pts[i].y);
+      }
+      ctx.strokeStyle = cfg.rim;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
   }
 
+  const near = MOUNTAIN_LAYERS[MOUNTAIN_LAYERS.length - 1];
   ctx.globalAlpha = 1;
-  ctx.beginPath();
-  ctx.moveTo(-60, H + 80);
-  for (let i = 0; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-  ctx.lineTo(W + 60, H + 80);
-  ctx.closePath();
-
-  const ground = ctx.createLinearGradient(0, horizonY, 0, H);
-  ground.addColorStop(0,   '#070a10');
-  ground.addColorStop(0.45,'#04060b');
-  ground.addColorStop(1,   '#020306');
-  ctx.fillStyle = ground;
-  ctx.fill();
+  ctx.fillStyle = '#000000';
+  for (let i = 0; i < PINES.length; i++) {
+    const [az, h, w] = PINES[i];
+    if (Math.abs(azDelta(az, camAz)) > half) continue;
+    const bx = azToX(az);
+    const baseAlt = ridgeAlt(az, near);
+    const by = altToY(baseAlt) + 2;
+    const top = altToY(baseAlt + h);
+    const hw = w * D2R * scale;
+    const ht = by - top;
+    if (hw < 0.6) continue;
+    ctx.beginPath();
+    ctx.moveTo(bx - hw, by);
+    ctx.lineTo(bx - hw * 0.55, by - ht * 0.35);
+    ctx.lineTo(bx - hw * 0.72, by - ht * 0.35);
+    ctx.lineTo(bx - hw * 0.35, by - ht * 0.68);
+    ctx.lineTo(bx - hw * 0.48, by - ht * 0.68);
+    ctx.lineTo(bx, top);
+    ctx.lineTo(bx + hw * 0.48, by - ht * 0.68);
+    ctx.lineTo(bx + hw * 0.35, by - ht * 0.68);
+    ctx.lineTo(bx + hw * 0.72, by - ht * 0.35);
+    ctx.lineTo(bx + hw * 0.55, by - ht * 0.35);
+    ctx.lineTo(bx + hw, by);
+    ctx.closePath();
+    ctx.fill();
+  }
 }
 
 
@@ -174,8 +225,37 @@ const DSO_STYLE = {
 function fovScale(fov, W) { return (W/2) / Math.tan((fov/2*Math.PI)/180); }
 
 // ── Component ──────────────────────────────────────────────────────────────────
+// Real body imagery (NASA public domain / CC0), loaded once and used when zoomed in.
+const BODY_TEXTURES = {};
+function bodyTexture(id) {
+  if (!BODY_TEXTURES[id]) {
+    const img = new Image();
+    img.onload = () => window.dispatchEvent(new Event('resize'));
+    img.src = `/textures/bodies/${id}.jpg`;
+    BODY_TEXTURES[id] = img;
+  }
+  const img = BODY_TEXTURES[id];
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+// Paints a textured Moon disk with the phase shadow darkening the unlit side.
+function paintTexturedMoon(ctx, img, x, y, r, phaseDeg, dim) {
+  const tCos = Math.cos((phaseDeg * Math.PI) / 180);
+  ctx.save();
+  ctx.globalAlpha = dim;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+  ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = 0.9 * dim;
+  ctx.fillStyle = '#050508';
+  ctx.beginPath(); ctx.arc(x, y, r, Math.PI / 2, -Math.PI / 2); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  if (tCos > 0) ctx.ellipse(x, y, Math.abs(tCos) * r, r, 0, -Math.PI / 2, Math.PI / 2, true);
+  else ctx.ellipse(x, y, Math.abs(tCos) * r, r, 0, Math.PI / 2, -Math.PI / 2, false);
+  ctx.fill();
+  ctx.restore();
+}
 const PlanetariumMap = forwardRef(function PlanetariumMap(
-  { location, observingTime, selectedStar, selectedPlanet, selectedDSO,
+  { location, observingTime, isNowMode, selectedStar, selectedPlanet, selectedDSO,
     onSelectStar, onSelectPlanet, onSelectDSO, targetStar, onTargetReached, layers },
   ref
 ) {
@@ -199,6 +279,7 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
 
   const lat = location?.lat ?? 51.5;
   const lon = location?.lon ?? 0;
+  const skyTime = useCallback(() => (isNowMode ? new Date() : (observingTime || new Date())), [isNowMode, observingTime]);
 
   // ── Attempt to load HYG once on mount ─────────────────────────────────────
   useEffect(() => {
@@ -233,6 +314,7 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     const worker = createSkyWorker();
     worker.onmessage = e => {
       if (e.data.type === 'result') {
+        if (e.data.reqId != null && e.data.reqId < (S.current.reqId || 0)) return;
         frameStars.current   = e.data.stars;
         S.current.workerPending = false;
         S.current.starsVersion = (S.current.starsVersion || 0) + 1;
@@ -259,12 +341,6 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     }
     glRef.current = inst;
 
-    // The photographic sky arrives asynchronously; redraw once it lands.
-    inst.onPanoramaReady = () => {
-      S.current.photoReady = 1;
-      lastSig.current = '';
-    };
-
     const onLost = (e) => {
       e.preventDefault();
       console.warn('[Sky] WebGL context lost, falling back to Canvas 2D');
@@ -280,37 +356,43 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
   }, []);
 
   // ── Dispatch to worker (throttled) ────────────────────────────────────────
-  const dispatchWorker = useCallback(() => {
+  const dispatchWorker = useCallback((force = false) => {
     const worker = workerRef.current;
     if (!worker) return;
-    if (S.current.workerPending) return;
+    if (S.current.workerPending && !force) return;
     const now = Date.now();
-    if (now - S.current.lastDispatch < 200) return;
+    if (!force && now - S.current.lastDispatch < 200) return;
 
     const source = HYG_STARS || FALLBACK_STARS;
     const s      = S.current;
     const W      = window.innerWidth;
     const H      = window.innerHeight;
-    const date   = observingTime || new Date();
+    const date   = skyTime();
+    const reqId  = (s.reqId || 0) + 1;
 
-    S.current.workerPending = true;
-    S.current.lastDispatch  = now;
+    const magLimit = Math.min(9, 7.6 + 0.9 * Math.log2(DEFAULT_FOV / Math.max(MIN_FOV, s.fov)));
+    const computeKey = `${lat.toFixed(4)}|${lon.toFixed(4)}|${Math.floor(date.getTime()/1000)}|${s.camAz.toFixed(3)}|${s.camAlt.toFixed(3)}|${s.fov.toFixed(3)}|${magLimit.toFixed(2)}`;
+    if (!force && computeKey === s.lastComputeKey) return;
 
-    // Send the catalog only when it changed (e.g. HYG finished loading).
-    // Limiting magnitude grows with zoom: a naked-eye sky at wide FOV, deeper
-    // when zoomed in. Culling in the worker keeps the frame cheap.
-    const magLimit = Math.min(9, 6.3 + 1.45 * Math.log2(DEFAULT_FOV / Math.max(MIN_FOV, s.fov)));
-    const msg = {
-      type:'compute', magLimit,
-      lat, lon, timestamp:date.getTime(),
-      camAz:s.camAz, camAlt:s.camAlt, fov:s.fov, W, H,
-    };
+    s.workerPending  = true;
+    s.lastDispatch   = now;
+    s.reqId          = reqId;
+    s.lastComputeKey = computeKey;
+
     if (s.sentSource !== source) {
       s.sentSource = source;
       worker.postMessage({ type:'setStars', stars:source });
     }
-    worker.postMessage(msg);
-  }, [lat, lon, observingTime]);
+    worker.postMessage({
+      type:'compute', magLimit, reqId,
+      lat, lon, timestamp:date.getTime(),
+      camAz:s.camAz, camAlt:s.camAlt, fov:s.fov, W, H,
+    });
+  }, [lat, lon, skyTime]);
+
+  useEffect(() => {
+    if (hygLoaded) dispatchWorker(true);
+  }, [hygLoaded, dispatchWorker]);
 
   // ── Named-star / DSO sky cache ────────────────────────────────────────────
   const getSky = useCallback(date => {
@@ -318,23 +400,26 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     const key = `${lat.toFixed(3)},${lon.toFixed(3)},${Math.floor(date.getTime()/30000)}`;
     if (s.skyCacheKey===key && s.skyCache) return s.skyCache;
 
+    const rot = makeJ2000Rotator(lat, lon, date);
+
     const namedStars = STARS.map(st => {
-      const h=equatorialToHorizon(st.ra,st.dec,lat,lon,date);
+      const h=rot(st.ra,st.dec);
       return h?{...st,altitude:h.altitude,azimuth:h.azimuth}:null;
     }).filter(Boolean);
 
     const dsoObjects = MESSIER.map(m => {
-      const h=equatorialToHorizon(m.ra,m.dec,lat,lon,date);
+      const h=rot(m.ra,m.dec);
       return h?{...m,altitude:h.altitude,azimuth:h.azimuth}:null;
     }).filter(Boolean);
 
-    const mwSpine  = MW_SPINE.map(([ra,dec])=>{const h=equatorialToHorizon(ra,dec,lat,lon,date);return h?{altitude:h.altitude,azimuth:h.azimuth}:null;}).filter(Boolean);
-    const mwBranch = MW_BRANCH.map(([ra,dec])=>{const h=equatorialToHorizon(ra,dec,lat,lon,date);return h?{altitude:h.altitude,azimuth:h.azimuth}:null;}).filter(Boolean);
+    const mwSpine  = MW_SPINE.map(([ra,dec])=>{const h=rot(ra,dec);return h?{altitude:h.altitude,azimuth:h.azimuth}:null;}).filter(Boolean);
+    const mwBranch = MW_BRANCH.map(([ra,dec])=>{const h=rot(ra,dec);return h?{altitude:h.altitude,azimuth:h.azimuth}:null;}).filter(Boolean);
 
     let planets=[]; try{planets=computePlanetPositions(lat,lon,date);}catch{}
     let moonPos=null; try{moonPos=getMoonData(lat,lon,date);}catch{}
 
-    const cache={namedStars,dsoObjects,mwSpine,mwBranch,planets,moonPos};
+    const constellationLines=CONSTELLATION_LINES.map(c=>({name:c.name,segments:c.segments.map(seg=>seg.map(([ra,dec])=>{const h=rot(ra,dec);return h?{altitude:h.altitude,azimuth:h.azimuth}:null;})),labelHorizon:(()=>{const h=rot(c.labelRaH,c.labelDec);return h?{altitude:h.altitude,azimuth:h.azimuth}:null;})()}));
+const cache={namedStars,dsoObjects,mwSpine,mwBranch,planets,moonPos,constellationLines};
     s.skyCache=cache; s.skyCacheKey=key;
     return cache;
   }, [lat, lon]);
@@ -349,9 +434,9 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     const s=S.current;
     const scale=fovScale(s.fov,W);
     const zf=DEFAULT_FOV/s.fov;
-    const date=observingTime||new Date();
-    const {namedStars,dsoObjects,mwSpine,mwBranch,planets,moonPos}=getSky(date);
-    const L=layers||{stars:true,constellations:true,labels:true,planets:true,moon:true,deepSky:true,grid:false,redMode:false};
+    const date=skyTime();
+    const {namedStars,dsoObjects,mwSpine,mwBranch,planets,moonPos,constellationLines}=getSky(date);
+    const L=layers||{stars:true,constellations:true,labels:true,planets:true,moon:true,deepSky:true,grid:false};
 
     ctx.save();
     ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -367,55 +452,50 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
       drawSky(ctx, W, H, s.camAlt, cy, scale, horizonY);
     }
 
-    // Milky Way — rendered at quarter resolution into an offscreen buffer.
-    // It is a soft, low-frequency band, so upscaling is visually identical and
-    // costs a fraction of the fill rate of full-resolution blurred strokes.
-    // Once the photographic sky is loaded the GL path shows that instead, and
-    // this whole block is skipped.
-    const usePhoto = !!(gl && gl.photo);
+    // Faint diffuse Milky Way band — rendered at quarter resolution into an
+    // offscreen buffer. It is a soft, low-frequency glow only; the band's
+    // structure comes from the real HYG stars.
     let mwDirty = false;
-    if (!usePhoto) {
-      const MW_K = 0.25;
-      const mwW = Math.max(1, Math.ceil(W * MW_K));
-      const mwH = Math.max(1, Math.ceil(H * MW_K));
-      if (!mwBuf || mwBuf.width !== mwW || mwBuf.height !== mwH) {
-        if (!mwBuf) mwBuf = document.createElement('canvas');
-        mwBuf.width = mwW; mwBuf.height = mwH;
-      }
-      const mwCtx = mwBuf.getContext('2d');
-      const mwKey = `${s.camAz.toFixed(3)}|${s.camAlt.toFixed(3)}|${s.fov.toFixed(3)}|${mwW}x${mwH}|${Math.floor(date.getTime()/30000)}`;
-      if (mwKey !== s.mwKey) {
-        s.mwKey = mwKey;
-        mwDirty = true;
-        mwCtx.clearRect(0, 0, mwW, mwH);
-      }
+    const MW_K = 0.25;
+    const mwW = Math.max(1, Math.ceil(W * MW_K));
+    const mwH = Math.max(1, Math.ceil(H * MW_K));
+    if (!mwBuf || mwBuf.width !== mwW || mwBuf.height !== mwH) {
+      if (!mwBuf) mwBuf = document.createElement('canvas');
+      mwBuf.width = mwW; mwBuf.height = mwH;
+    }
+    const mwCtx = mwBuf.getContext('2d');
+    const mwKey = `${s.camAz.toFixed(3)}|${s.camAlt.toFixed(3)}|${s.fov.toFixed(3)}|${mwW}x${mwH}|${lat.toFixed(3)}|${lon.toFixed(3)}|${Math.floor(date.getTime()/30000)}`;
+    if (mwKey !== s.mwKey) {
+      s.mwKey = mwKey;
+      mwDirty = true;
+      mwCtx.clearRect(0, 0, mwW, mwH);
+    }
 
-      const drawMW=(pts,wm,am)=>{
-        if(pts.length<3 || !mwDirty) return;
-        const proj=pts.map(p=>projectToCanvas(p.altitude,p.azimuth,s.camAz,s.camAlt,s.fov,cx*MW_K,cy*MW_K,scale*MW_K));
-        const bw=Math.max(5,(mwW/s.fov)*15*wm);
-        mwCtx.save(); mwCtx.lineCap='round'; mwCtx.lineJoin='round';
-        [{a:.030*am,w:bw*2.0,c:'#a8c0e8',bl:Math.min(4,bw*.22)},{a:.042*am,w:bw*1.1,c:'#c0d0f0',bl:Math.min(2.5,bw*.13)},{a:.024*am,w:bw*.45,c:'#d0e0ff',bl:Math.min(1.5,bw*.07)}].forEach(p=>{
-          mwCtx.globalAlpha=p.a; mwCtx.strokeStyle=p.c; mwCtx.lineWidth=p.w; mwCtx.filter=p.bl>0?`blur(${p.bl}px)`:'none';
-          mwCtx.beginPath(); let ok=false;
-          proj.forEach(pt=>{if(!pt.visible||pt.x<-mwW||pt.x>mwW*2||pt.y<-mwH||pt.y>mwH*2){ok=false;return;}if(!ok){mwCtx.moveTo(pt.x,pt.y);ok=true;}else mwCtx.lineTo(pt.x,pt.y);});
-          mwCtx.stroke();
-        });
-        mwCtx.filter='none'; mwCtx.restore();
-      };
-      drawMW(mwSpine,1,1); drawMW(mwBranch,.5,.6);
+    const drawMW=(pts,wm,am)=>{
+      if(pts.length<3 || !mwDirty) return;
+      const proj=pts.map(p=>projectToCanvas(p.altitude,p.azimuth,s.camAz,s.camAlt,s.fov,cx*MW_K,cy*MW_K,scale*MW_K));
+      const bw=Math.max(5,(mwW/s.fov)*15*wm);
+      mwCtx.save(); mwCtx.lineCap='round'; mwCtx.lineJoin='round';
+      [{a:.034*am,w:bw*2.0,c:'#9a9aa2',bl:Math.min(4,bw*.22)},{a:.046*am,w:bw*1.1,c:'#b0b0b8',bl:Math.min(2.5,bw*.13)},{a:.028*am,w:bw*.45,c:'#c8c8d0',bl:Math.min(1.5,bw*.07)}].forEach(p=>{
+        mwCtx.globalAlpha=p.a; mwCtx.strokeStyle=p.c; mwCtx.lineWidth=p.w; mwCtx.filter=p.bl>0?`blur(${p.bl}px)`:'none';
+        mwCtx.beginPath(); let ok=false;
+        proj.forEach(pt=>{if(!pt.visible||pt.x<-mwW||pt.x>mwW*2||pt.y<-mwH||pt.y>mwH*2){ok=false;return;}if(!ok){mwCtx.moveTo(pt.x,pt.y);ok=true;}else mwCtx.lineTo(pt.x,pt.y);});
+        mwCtx.stroke();
+      });
+      mwCtx.filter='none'; mwCtx.restore();
+    };
+    drawMW(mwSpine,1,1); drawMW(mwBranch,.5,.6);
 
-      // Canvas 2D fallback: the band sits behind the stars, so it goes down now.
-      if (!gl) {
-        ctx.save();
-        ctx.globalAlpha = 1;
-        ctx.drawImage(mwBuf, 0, 0, W, H);
-        ctx.restore();
-      }
+    // Canvas 2D fallback: the band sits behind the stars, so it goes down now.
+    if (!gl) {
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.drawImage(mwBuf, 0, 0, W, H);
+      ctx.restore();
     }
 
     // ── Star field (from worker) ──────────────────────────────────────────
-    const magLimit = Math.min(9, 6.3 + 1.45 * Math.log2(DEFAULT_FOV / Math.max(MIN_FOV, s.fov)));
+    const magLimit = Math.min(9, 7.6 + 0.9 * Math.log2(DEFAULT_FOV / Math.max(MIN_FOV, s.fov)));
     let glStars = null;
 
     if (L.stars) {
@@ -453,24 +533,15 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
 
     if (gl) {
       const fbY = cssY => (H - cssY) * dpr;
-      // Where the camera looks and how the horizon maps onto the Galaxy.
-      const lst = localSiderealTime(lon, date);
       gl.render({
         stars: glStars || [],
         skyStops: SKY_STOPS.map(([alt, rgb]) => [fbY(altToScreenY(alt, s.camAlt, cy, scale)), rgb]),
         horizonFbY: fbY(horizonY),
         glowH: Math.max(26, 7 * D2R * scale) * dpr,
-        glowColor: [140, 164, 205],
-        glowAlpha: 0.16,
-        camAz: s.camAz,
-        camAlt: s.camAlt,
-        fov: s.fov,
-        toGal: gl.photo ? horizonToGalactic(lat, lst) : null,
-        // The photograph is soft, so as the field narrows its stars turn to
-        // blobs next to our crisp ones; let it settle into a faint glow.
-        photoGain: Math.max(0.35, Math.min(1.0, s.fov / 55)),
-        photoGamma: 1.7,
-        mwCanvas: (!gl.photo && mwDirty) ? mwBuf : null,
+        glowColor: [190, 194, 208],
+        glowAlpha: 0.20,
+        mwOpacity: 0.80,
+        mwCanvas: mwDirty ? mwBuf : null,
       });
 
       // Labels and the selection ring stay on the 2D layer.
@@ -482,9 +553,9 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
           if (st.mag>4.5) break;
           const showLabel = L.labels && st.name && (st.mag<1.5||(s.fov<45&&st.mag<3)) && s.fov<90;
           if (showLabel) {
-            ctx.globalAlpha = 0.78;
-            ctx.fillStyle = 'rgba(178,205,238,0.9)';
-            ctx.font = `11px 'Inter', sans-serif`;
+            ctx.globalAlpha = 0.95;
+            ctx.fillStyle = 'rgba(200,222,250,1)';
+            ctx.font = `500 14px 'Inter', sans-serif`;
             ctx.fillText(st.name, st.x + 8, st.y + 4);
           }
         }
@@ -498,7 +569,7 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     // for every catalogue star regardless of magnitude or HIP number, and on
     // both the WebGL and the Canvas 2D paths.
     if (selectedStar && selectedStar.ra != null && selectedStar.dec != null) {
-      const hor = equatorialToHorizon(selectedStar.ra, selectedStar.dec, lat, lon, date);
+      const hor = j2000ToHorizon(selectedStar.ra, selectedStar.dec, lat, lon, date);
       if (hor && hor.altitude > -2) {
         const p = projectToCanvas(hor.altitude, hor.azimuth, s.camAz, s.camAlt, s.fov, cx, cy, scale);
         if (p.visible) {
@@ -517,7 +588,7 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
 
     // grid
     if(L.grid){
-      ctx.globalAlpha=.12;ctx.strokeStyle='#6080c0';ctx.lineWidth=.6;ctx.setLineDash([4,8]);
+      ctx.globalAlpha=.12;ctx.strokeStyle='#909090';ctx.lineWidth=.6;ctx.setLineDash([4,8]);
       for(let alt=0;alt<=90;alt+=30){const pts=[];for(let az=0;az<=360;az+=5){const p=projectToCanvas(alt,az,s.camAz,s.camAlt,s.fov,cx,cy,scale);if(p.visible)pts.push(p);}if(pts.length>2){ctx.beginPath();pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));ctx.closePath();ctx.stroke();}}
       for(let az=0;az<360;az+=45){ctx.beginPath();let ok=false;for(let alt=0;alt<=90;alt+=5){const p=projectToCanvas(alt,az,s.camAz,s.camAlt,s.fov,cx,cy,scale);if(!p.visible){ok=false;continue;}if(!ok){ctx.moveTo(p.x,p.y);ok=true;}else ctx.lineTo(p.x,p.y);}ctx.stroke();}
       ctx.setLineDash([]);ctx.globalAlpha=1;
@@ -557,27 +628,27 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
       });
     }
 
-    // constellation lines
+    // constellation lines (all IAU constellations, d3-celestial data)
     if(L.constellations){
-      ctx.globalAlpha=Math.min(.30,.14+(zf-1)*.06);ctx.strokeStyle='#8ab0d8';ctx.lineWidth=.65;ctx.setLineDash([3,5]);
-      CONSTELLATIONS.forEach(con=>{con.lines.forEach(([id1,id2])=>{const s1=namedStars.find(x=>x.id===id1),s2=namedStars.find(x=>x.id===id2);if(!s1||!s2||s1.altitude<-2||s2.altitude<-2)return;const p1=projectToCanvas(s1.altitude,s1.azimuth,s.camAz,s.camAlt,s.fov,cx,cy,scale),p2=projectToCanvas(s2.altitude,s2.azimuth,s.camAz,s.camAlt,s.fov,cx,cy,scale);if(!p1.visible||!p2.visible)return;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();});});
+      ctx.globalAlpha=Math.min(.72,.48+(zf-1)*.10);ctx.strokeStyle='#d6d6de';ctx.lineWidth=1.6;ctx.setLineDash([7,4]);
+      constellationLines.forEach(con=>{con.segments.forEach(seg=>{ctx.beginPath();let pen=false;seg.forEach(pt=>{if(!pt||pt.altitude<-2){pen=false;return;}const p=projectToCanvas(pt.altitude,pt.azimuth,s.camAz,s.camAlt,s.fov,cx,cy,scale);if(!p.visible){pen=false;return;}if(pen)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);pen=true;});ctx.stroke();});});
       ctx.setLineDash([]);
-      if(L.labels&&s.fov<110){ctx.globalAlpha=Math.min(.45,.16+(zf-1)*.16);ctx.fillStyle='#7aa8d0';ctx.font=`${Math.max(9,Math.min(12,10*zf))}px 'Space Mono',monospace`;CONSTELLATIONS.forEach(con=>{if(!con.labelStar)return;const ls=namedStars.find(x=>x.id===con.labelStar);if(!ls||ls.altitude<3)return;const p=projectToCanvas(ls.altitude,ls.azimuth,s.camAz,s.camAlt,s.fov,cx,cy,scale);if(!p.visible||p.x<20||p.x>W-20||p.y<20||p.y>H-20)return;ctx.fillText(con.name.toUpperCase(),p.x+12,p.y-10);});}
+      if(L.labels&&s.fov<110){ctx.globalAlpha=Math.min(.72,.36+(zf-1)*.16);ctx.fillStyle='#d0d0d8';ctx.font=`${Math.max(9,Math.min(12,10*zf))}px 'Space Mono',monospace`;constellationLines.forEach(con=>{const lh=con.labelHorizon;if(!lh||lh.altitude<3)return;const p=projectToCanvas(lh.altitude,lh.azimuth,s.camAz,s.camAlt,s.fov,cx,cy,scale);if(!p.visible||p.x<20||p.x>W-20||p.y<20||p.y>H-20)return;ctx.fillText(con.name.toUpperCase(),p.x,p.y);});}
     }
 
     // moon
     if(L.moon&&moonPos&&moonPos.altitude>-3){
       const mp=projectToCanvas(moonPos.altitude,moonPos.azimuth,s.camAz,s.camAlt,s.fov,cx,cy,scale);
       if(mp.visible&&mp.x>-20&&mp.x<W+20&&mp.y>-20&&mp.y<H+20){
-        const moonR=Math.max(6,14*Math.min(2.2,zf*.9));
+        const moonR=Math.max(9,18*Math.min(2.6,zf*.95));
         const dim=moonPos.altitude<0?Math.max(0,(3+moonPos.altitude)/3):1;
         const phase=moonPos.phaseAngle,illum=moonPos.illumination;
         const mg=ctx.createRadialGradient(mp.x,mp.y,moonR*.6,mp.x,mp.y,moonR*3);mg.addColorStop(0,`rgba(240,238,220,${.18*dim})`);mg.addColorStop(1,'rgba(240,238,220,0)');
         ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR*3,0,Math.PI*2);ctx.fill();
         ctx.fillStyle='#1a1c24';ctx.globalAlpha=dim;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,0,Math.PI*2);ctx.fill();
-        if(illum>.02){ctx.save();ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,0,Math.PI*2);ctx.clip();const litG=ctx.createRadialGradient(mp.x-moonR*.15,mp.y-moonR*.1,0,mp.x,mp.y,moonR);litG.addColorStop(0,'rgba(248,245,230,1)');litG.addColorStop(.7,'rgba(220,216,198,1)');litG.addColorStop(1,'rgba(180,176,158,1)');ctx.globalAlpha=dim;ctx.fillStyle=litG;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,-Math.PI/2,Math.PI/2);ctx.closePath();ctx.fill();const tCos=Math.cos((phase*Math.PI)/180);if(Math.abs(tCos)>.04){const ex=Math.abs(tCos)*moonR;ctx.fillStyle=tCos>0?'#1a1c24':litG;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,Math.PI/2,-Math.PI/2);if(tCos>0)ctx.ellipse(mp.x,mp.y,ex,moonR,0,-Math.PI/2,Math.PI/2,true);else ctx.ellipse(mp.x,mp.y,ex,moonR,0,Math.PI/2,-Math.PI/2,false);ctx.closePath();ctx.fill();}ctx.restore();}
-        const limb=ctx.createRadialGradient(mp.x,mp.y,moonR*.5,mp.x,mp.y,moonR);limb.addColorStop(0,'rgba(0,0,0,0)');limb.addColorStop(1,`rgba(0,0,0,${.4*dim})`);ctx.fillStyle=limb;ctx.globalAlpha=1;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,0,Math.PI*2);ctx.fill();
-        if(L.labels){ctx.globalAlpha=.7*dim;ctx.fillStyle='#d8d4b8';ctx.font=`11px 'Inter',sans-serif`;ctx.fillText('Moon',mp.x+moonR+5,mp.y+4);}ctx.globalAlpha=1;
+        const moonTex=moonR>=10?bodyTexture('moon'):null;if(moonTex){paintTexturedMoon(ctx,moonTex,mp.x,mp.y,moonR,phase,dim);}else if(illum>.02){ctx.save();ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,0,Math.PI*2);ctx.clip();const litG=ctx.createRadialGradient(mp.x-moonR*.15,mp.y-moonR*.1,0,mp.x,mp.y,moonR);litG.addColorStop(0,'rgba(248,245,230,1)');litG.addColorStop(.7,'rgba(220,216,198,1)');litG.addColorStop(1,'rgba(180,176,158,1)');ctx.globalAlpha=dim;ctx.fillStyle=litG;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,-Math.PI/2,Math.PI/2);ctx.closePath();ctx.fill();const tCos=Math.cos((phase*Math.PI)/180);if(Math.abs(tCos)>.04){const ex=Math.abs(tCos)*moonR;ctx.fillStyle=tCos>0?'#1a1c24':litG;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,Math.PI/2,-Math.PI/2);if(tCos>0)ctx.ellipse(mp.x,mp.y,ex,moonR,0,-Math.PI/2,Math.PI/2,true);else ctx.ellipse(mp.x,mp.y,ex,moonR,0,Math.PI/2,-Math.PI/2,false);ctx.closePath();ctx.fill();}ctx.restore();}
+        const limb=ctx.createRadialGradient(mp.x,mp.y,moonR*.5,mp.x,mp.y,moonR);limb.addColorStop(0,'rgba(16,16,16,0)');limb.addColorStop(1,`rgba(0,0,0,${.4*dim})`);ctx.fillStyle=limb;ctx.globalAlpha=1;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,0,Math.PI*2);ctx.fill();
+        if(L.labels){ctx.globalAlpha=Math.min(1,.9*dim);ctx.fillStyle='#ece8cc';ctx.font=`600 15px 'Inter',sans-serif`;ctx.fillText('Moon',mp.x+moonR+5,mp.y+4);}ctx.globalAlpha=1;
       }
     }
 
@@ -587,14 +658,14 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
         if(planet.altitude<-2)return;
         const p=projectToCanvas(planet.altitude,planet.azimuth,s.camAz,s.camAlt,s.fov,cx,cy,scale);
         if(!p.visible||p.x<-12||p.x>W+12||p.y<-12||p.y>H+12)return;
-        const baseR=(planet.radius||4)*Math.min(2.2,Math.max(.7,zf*.85));
+        const baseR=Math.max(3.5,(planet.radius||4)*Math.min(2.6,Math.max(.8,zf*.95)));
         const dim=planet.altitude<0?Math.max(0,(2+planet.altitude)/2):1;
         const isSel=selectedPlanet?.id===planet.id;
-        const pg=ctx.createRadialGradient(p.x,p.y,baseR*.5,p.x,p.y,baseR*4);pg.addColorStop(0,planet.color+'99');pg.addColorStop(1,planet.color+'00');ctx.globalAlpha=.22*dim;ctx.fillStyle=pg;ctx.beginPath();ctx.arc(p.x,p.y,baseR*4,0,Math.PI*2);ctx.fill();
+        const pg=ctx.createRadialGradient(p.x,p.y,baseR*.5,p.x,p.y,baseR*4);pg.addColorStop(0,planet.color+'cc');pg.addColorStop(1,planet.color+'00');ctx.globalAlpha=.4*dim;ctx.fillStyle=pg;ctx.beginPath();ctx.arc(p.x,p.y,baseR*4,0,Math.PI*2);ctx.fill();
         if(isSel){ctx.strokeStyle='rgba(255,220,100,.85)';ctx.lineWidth=1.5;ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(p.x,p.y,baseR+8,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=.25;ctx.beginPath();ctx.arc(p.x,p.y,baseR+18,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
-        const dg=ctx.createRadialGradient(p.x-baseR*.35,p.y-baseR*.35,0,p.x,p.y,baseR);dg.addColorStop(0,'#ffffff');dg.addColorStop(.35,planet.color);dg.addColorStop(1,planet.color+'cc');ctx.globalAlpha=dim;ctx.fillStyle=dg;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2,baseR),0,Math.PI*2);ctx.fill();
+        const dg=ctx.createRadialGradient(p.x-baseR*.35,p.y-baseR*.35,0,p.x,p.y,baseR);dg.addColorStop(0,'#ffffff');dg.addColorStop(.35,planet.color);dg.addColorStop(1,planet.color+'cc');const planetTex=baseR>=6?bodyTexture(planet.id):null;if(planetTex){ctx.save();ctx.globalAlpha=dim;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2,baseR),0,Math.PI*2);ctx.clip();ctx.drawImage(planetTex,p.x-baseR,p.y-baseR,baseR*2,baseR*2);ctx.restore();}else{ctx.globalAlpha=dim;ctx.fillStyle=dg;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2,baseR),0,Math.PI*2);ctx.fill();}
         if(planet.id==='saturn'&&s.fov<80){ctx.globalAlpha=.45*dim;ctx.strokeStyle='#e0d090';ctx.lineWidth=Math.max(1,baseR*.55);ctx.beginPath();ctx.ellipse(p.x,p.y,baseR*2.3,baseR*.65,-.35,0,Math.PI*2);ctx.stroke();}
-        if(L.labels){ctx.globalAlpha=Math.min(.9,dim);ctx.fillStyle=planet.color;ctx.font=`500 11px 'Inter',sans-serif`;ctx.fillText(planet.name,p.x+Math.max(2,baseR)+6,p.y+4);}ctx.globalAlpha=1;
+        if(L.labels){ctx.globalAlpha=Math.min(1,dim);ctx.fillStyle=planet.color;ctx.font=`600 15px 'Inter',sans-serif`;ctx.fillText(planet.name,p.x+Math.max(2,baseR)+6,p.y+4);}ctx.globalAlpha=1;
       });
     }
 
@@ -609,17 +680,14 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
       const p=projectToCanvas(0,az,s.camAz,s.camAlt,s.fov,cx,cy,scale);
       const x=p.x, y=horizonY-13;
       if(x<34||x>W-34||y<30||y>H-14)return;
-      ctx.globalAlpha=.55;ctx.fillStyle=l==='N'?'#b6cdff':'#6d8bb5';
+      ctx.globalAlpha=.55;ctx.fillStyle=l==='N'?'#eeeeee':'#a2a2a2';
       ctx.font=`bold 11px 'Space Mono',monospace`;ctx.textAlign='center';
       ctx.fillText(l,x,y);ctx.textAlign='left';
     });
     ctx.globalAlpha=1;
 
-    // red mode
-    if(L.redMode){ctx.fillStyle='rgba(55,0,0,.52)';ctx.fillRect(0,0,W,H);}
-
     ctx.restore();
-  }, [getSky, dispatchWorker, observingTime, selectedStar, selectedPlanet, selectedDSO, layers, lat, lon]);
+  }, [getSky, dispatchWorker, skyTime, selectedStar, selectedPlanet, selectedDSO, layers, lat, lon]);
 
   // ── Animation loop ────────────────────────────────────────────────────────
   const animate = useCallback(() => {
@@ -638,18 +706,19 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     }
     // Redraw only when something actually changed. A static sky then costs
     // nothing, and every frame that does run is worth running.
-    const st = observingTime || new Date();
+    const st = skyTime();
     const layerSig = layers ? Object.values(layers).map(v => (v ? 1 : 0)).join('') : 'default';
     const sig = `${s.camAz.toFixed(4)}|${s.camAlt.toFixed(4)}|${s.fov.toFixed(4)}|${s.animating?1:0}`
       + `|${selectedStar?.id||''}|${selectedPlanet?.id||''}|${selectedDSO?.id||''}`
-      + `|${layerSig}|${Math.floor(st.getTime()/1000)}|${s.starsVersion||0}|${s.photoReady||0}`;
+      + `|${layerSig}|${Math.floor(st.getTime()/1000)}|${s.starsVersion||0}`
+      + `|${lat.toFixed(4)}|${lon.toFixed(4)}`;
 
     if (sig !== lastSig.current) {
       lastSig.current = sig;
       draw();
     }
     s.animFrame=requestAnimationFrame(animate);
-  }, [draw, onTargetReached, observingTime, selectedStar, selectedPlanet, selectedDSO, layers]);
+  }, [draw, onTargetReached, skyTime, selectedStar, selectedPlanet, selectedDSO, layers, lat, lon]);
 
   useEffect(()=>{const s=S.current;s.animFrame=requestAnimationFrame(animate);return()=>{if(s.animFrame)cancelAnimationFrame(s.animFrame);};},[animate]);
 
@@ -663,17 +732,17 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
   // ── Target navigation ─────────────────────────────────────────────────────
   useEffect(()=>{
     if(!targetStar)return;
-    const date=observingTime||new Date();
-    const hor=equatorialToHorizon(targetStar.ra,targetStar.dec,lat,lon,date);
+    const date=skyTime();
+    const hor=j2000ToHorizon(targetStar.ra,targetStar.dec,lat,lon,date);
     if(!hor)return;
     const s=S.current;s.targetAz=hor.azimuth;s.targetAlt=Math.max(Math.min(hor.altitude,70),8);s.targetFov=28;s.animating=true;
-  },[targetStar,lat,lon,observingTime]);
+  },[targetStar,lat,lon,skyTime]);
 
   // ── Input ─────────────────────────────────────────────────────────────────
   const getPos=e=>{const r=canvasRef.current.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
 
   const handleClick=useCallback((x,y)=>{
-    const s=S.current,date=observingTime||new Date();
+    const s=S.current,date=skyTime();
     const W=window.innerWidth,H=window.innerHeight,cx=W/2,cy=H/2,scale=fovScale(s.fov,W);
 
     // planets first
@@ -718,7 +787,7 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
     }else{
       onSelectStar(null);onSelectPlanet(null);onSelectDSO(null);
     }
-  },[lat,lon,observingTime,onSelectStar,onSelectPlanet,onSelectDSO,getSky,layers]);
+  },[lat,lon,skyTime,onSelectStar,onSelectPlanet,onSelectDSO,getSky,layers]);
 
   const handleMouseDown=useCallback(e=>{if(e.button!==0)return;const s=S.current;s.isDragging=true;s.dragStart=getPos(e);s.camAtDragStart={az:s.camAz,alt:s.camAlt};s.animating=false;canvasRef.current.style.cursor='grabbing';},[]);
   const handleMouseMove=useCallback(e=>{const s=S.current;if(!s.isDragging||!s.dragStart)return;const pos=getPos(e),dpp=s.fov/window.innerWidth;s.camAz=((s.camAtDragStart.az-(pos.x-s.dragStart.x)*dpp)+360)%360;s.camAlt=Math.max(0,Math.min(85,s.camAtDragStart.alt+(pos.y-s.dragStart.y)*dpp*.75));},[]);
@@ -745,13 +814,13 @@ const PlanetariumMap = forwardRef(function PlanetariumMap(
       {!hygLoaded && (
         <div style={{
           position:'fixed',bottom:72,left:'50%',transform:'translateX(-50%)',
-          background:'rgba(4,8,18,.92)',border:'1px solid rgba(200,160,60,.28)',
+          background:'rgba(16,16,16,.92)',border:'1px solid rgba(200,160,60,.28)',
           borderRadius:8,padding:'8px 16px',backdropFilter:'blur(12px)',
           color:'rgba(210,175,80,.85)',fontSize:'11px',pointerEvents:'none',
           zIndex:60,display:'flex',alignItems:'center',gap:8,whiteSpace:'nowrap',
         }}>
           <span>⚠</span>
-          <span>Fallback star field — run <code style={{background:'rgba(255,255,255,.07)',borderRadius:3,padding:'1px 5px',fontFamily:'Space Mono,monospace'}}>node scripts/processHYG.cjs</code> once for 83k real stars</span>
+          <span>Fallback star field — run <code style={{background:'rgba(255,255,255,0.095)',borderRadius:3,padding:'1px 5px',fontFamily:'Space Mono,monospace'}}>node scripts/processHYG.cjs</code> once for 83k real stars</span>
         </div>
       )}
     </>

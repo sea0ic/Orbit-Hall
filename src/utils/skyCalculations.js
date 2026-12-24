@@ -4,6 +4,7 @@
  * RA is in sidereal hours (0–24), Dec in degrees (−90 to +90).
  */
 import { Horizon, Observer, MakeTime } from 'astronomy-engine';
+export { makeJ2000Rotator, j2000ToHorizon } from './astrometry';
 
 /**
  * Convert equatorial coordinates (RA hours, Dec degrees) to

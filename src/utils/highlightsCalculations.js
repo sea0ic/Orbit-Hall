@@ -2,7 +2,7 @@
  * Tonight's highlights — calculates what's interesting in the sky
  * right now from the observer's location and time.
  */
-import { equatorialToHorizon } from './skyCalculations';
+import { makeJ2000Rotator } from './skyCalculations';
 import { computePlanetPositions, PLANET_DEFS } from './planetCalculations';
 import { getMoonData, getSkyDarkness } from './moonCalculations';
 import { STARS } from '../data/stars';
@@ -71,11 +71,13 @@ export function computeHighlights(lat, lon, date) {
     });
   });
 
+  const rot = makeJ2000Rotator(lat, lon, date);
+
   // ── Bright stars near zenith ───────────────────────────────────────────────
   const brightStars = STARS
     .filter(s => s.mag < 1.5)
     .map(s => {
-      const hor = equatorialToHorizon(s.ra, s.dec, lat, lon, date);
+      const hor = rot(s.ra, s.dec);
       return hor ? { ...s, ...hor } : null;
     })
     .filter(s => s && s.altitude > 40) // high in the sky
@@ -105,7 +107,7 @@ export function computeHighlights(lat, lon, date) {
     if (stars.length === 0) return null;
 
     const altitudes = stars.map(s => {
-      const hor = equatorialToHorizon(s.ra, s.dec, lat, lon, date);
+      const hor = rot(s.ra, s.dec);
       return hor ? hor.altitude : -90;
     });
 

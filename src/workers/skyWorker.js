@@ -13,33 +13,9 @@
  * runs off the main thread so canvas rendering stays smooth.
  */
 
+import { makeJ2000Rotator } from '../utils/astrometry';
+
 let CATALOG = [];
-
-// ── Fast local sidereal time (degrees) ───────────────────────────────────────
-function lst(lon, ms) {
-  const jd = ms / 86400000 + 2440587.5;
-  const T  = (jd - 2451545.0) / 36525.0;
-  let g = 280.46061837 + 360.98564736629 * (jd - 2451545.0)
-        + 0.000387933 * T * T - T * T * T / 38710000;
-  g = ((g % 360) + 360) % 360;
-  return ((g + lon) % 360 + 360) % 360;
-}
-
-// ── RA (hours) / Dec (deg) → Altitude / Azimuth (deg) ────────────────────────
-function toHorizon(ra_h, dec_d, lat_d, lon_d, ms) {
-  const D2R = Math.PI / 180;
-  const ha  = (lst(lon_d, ms) - ra_h * 15) * D2R;
-  const dec = dec_d * D2R;
-  const lat = lat_d * D2R;
-
-  const sinAlt = Math.sin(dec)*Math.sin(lat) + Math.cos(dec)*Math.cos(lat)*Math.cos(ha);
-  const alt    = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
-  const cosAz  = (Math.sin(dec) - Math.sin(alt)*Math.sin(lat)) / (Math.cos(alt)*Math.cos(lat) + 1e-12);
-  let az = Math.acos(Math.max(-1, Math.min(1, cosAz)));
-  if (Math.sin(ha) > 0) az = 2 * Math.PI - az;
-
-  return { alt: alt * (180/Math.PI), az: az * (180/Math.PI) };
-}
 
 // ── Gnomonic (tangent plane) projection ──────────────────────────────────────
 function project(alt_d, az_d, camAz, camAlt, fov, cx, cy, W) {
@@ -87,7 +63,7 @@ self.onmessage = function(e) {
   }
   if (msg.type !== 'compute') return;
 
-  const { lat, lon, timestamp, camAz, camAlt, fov, W } = msg;
+  const { lat, lon, timestamp, camAz, camAlt, fov, W, reqId } = msg;
   const source = msg.stars || CATALOG;
   const magLimit = msg.magLimit != null ? msg.magLimit : 9;
 
@@ -95,14 +71,15 @@ self.onmessage = function(e) {
   const H = msg.H != null ? msg.H : W;
   const pad = 24;
   const out = [];
+  const toAltAz = makeJ2000Rotator(lat, lon, new Date(timestamp));
 
   for (let i = 0; i < source.length; i++) {
     const s = source[i];
     if (s.mag > magLimit) continue;
-    const h = toHorizon(s.ra, s.dec, lat, lon, timestamp);
-    if (h.alt < -6) continue;
+    const h = toAltAz(s.ra, s.dec, s.pmra, s.pmdec);
+    if (h.altitude < -6) continue;
 
-    const p = project(h.alt, h.az, camAz, camAlt, fov, cx, H / 2, W);
+    const p = project(h.altitude, h.azimuth, camAz, camAlt, fov, cx, H / 2, W);
     if (!p) continue;
     if (p.x < -pad || p.x > W+pad || p.y < -pad || p.y > H+pad) continue;
 
@@ -111,8 +88,8 @@ self.onmessage = function(e) {
       y:   p.y,
       mag: s.mag,
       ci:  s.ci,
-      alt: h.alt,
-      az:  h.az,
+      alt: h.altitude,
+      az:  h.azimuth,
       ra:  s.ra,
       dec: s.dec,
     };
@@ -123,5 +100,5 @@ self.onmessage = function(e) {
     out.push(item);
   }
 
-  self.postMessage({ type: 'result', stars: out, timestamp });
+  self.postMessage({ type: 'result', stars: out, timestamp, reqId });
 };

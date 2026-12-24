@@ -98,8 +98,8 @@ function drawMoonPhase(canvas, phaseAngle, illumination) {
 
   // Soft limb darkening
   const limb = ctx.createRadialGradient(cx, cy, r * 0.55, cx, cy, r);
-  limb.addColorStop(0, 'rgba(0,0,0,0)');
-  limb.addColorStop(1, 'rgba(0,0,0,0.45)');
+  limb.addColorStop(0, 'rgba(16,16,16,0)');
+  limb.addColorStop(1, 'rgba(16,16,16,0.45)');
   ctx.fillStyle = limb;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -138,9 +138,9 @@ export default function MoonPanel({ location, observingTime }) {
       {/* Header */}
       <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:10 }}>
         <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-          <path d="M8.5 5.5a4 4 0 1 1-4-4 3 3 0 0 0 4 4z" stroke="#7a90b0" strokeWidth="1.2" fill="none"/>
+          <path d="M8.5 5.5a4 4 0 1 1-4-4 3 3 0 0 0 4 4z" stroke="#bebebe" strokeWidth="1.2" fill="none"/>
         </svg>
-        <span style={{ color:'#7a90b0', fontSize:'10px', letterSpacing:'0.05em' }}>Moon</span>
+        <span style={{ color:'#bebebe', fontSize:'10px', letterSpacing:'0.05em' }}>Moon</span>
         <span style={{
           marginLeft:'auto', fontSize:'10px', fontWeight:500,
           color: darkness.color,
@@ -155,13 +155,13 @@ export default function MoonPanel({ location, observingTime }) {
           style={{ borderRadius:'50%', flexShrink:0 }}
         />
         <div style={{ flex:1 }}>
-          <div style={{ color:'#e8edf5', fontSize:'14px', fontWeight:600 }}>
+          <div style={{ color:'#f2f2f2', fontSize:'14px', fontWeight:600 }}>
             {moon.phaseName}
           </div>
-          <div style={{ color:'#a0bcd8', fontSize:'12px', fontFamily:'Space Mono, monospace', marginTop:2 }}>
+          <div style={{ color:'#e4e4e4', fontSize:'12px', fontFamily:'Space Mono, monospace', marginTop:2 }}>
             {pct}% lit
           </div>
-          <div style={{ color:'#3d5070', fontSize:'10px', marginTop:3 }}>
+          <div style={{ color:'#828282', fontSize:'10px', marginTop:3 }}>
             Day {Math.round(moon.ageDays)} of cycle
           </div>
         </div>
@@ -173,7 +173,7 @@ export default function MoonPanel({ location, observingTime }) {
         display:'grid', gridTemplateColumns:'1fr 1fr',
         gap:'6px 12px',
         paddingTop:10,
-        borderTop:'1px solid rgba(120,160,220,0.08)',
+        borderTop:'1px solid rgba(255,255,255,0.084)',
       }}>
         <DataRow label="Altitude" value={`${moon.altitude > 0 ? '+' : ''}${moon.altitude.toFixed(1)}°`}
           highlight={moon.altitude > 0} />
@@ -185,10 +185,10 @@ export default function MoonPanel({ location, observingTime }) {
       {/* Sky quality note */}
       <div style={{
         marginTop:10,
-        background:'rgba(255,255,255,0.03)',
-        border:'1px solid rgba(120,160,220,0.08)',
+        background:'rgba(255,255,255,0.041)',
+        border:'1px solid rgba(255,255,255,0.084)',
         borderRadius:5, padding:'6px 9px',
-        color:'#5878a0', fontSize:'11px', lineHeight:1.5,
+        color:'#a6a6a6', fontSize:'11px', lineHeight:1.5,
       }}>
         {darkness.description}
       </div>
@@ -199,9 +199,9 @@ export default function MoonPanel({ location, observingTime }) {
 function DataRow({ label, value, highlight }) {
   return (
     <div>
-      <div style={{ color:'#3d5070', fontSize:'10px' }}>{label}</div>
+      <div style={{ color:'#828282', fontSize:'10px' }}>{label}</div>
       <div style={{
-        color: highlight ? '#78c8a0' : '#e8edf5',
+        color: highlight ? '#78c8a0' : '#f2f2f2',
         fontSize:'11px', fontFamily:'Space Mono, monospace', marginTop:1,
       }}>{value}</div>
     </div>

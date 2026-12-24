@@ -1,9 +1,9 @@
 /* ─── Root ───────────────────────────────────────────────────────────────── */
 .app-root {
   position: fixed; inset: 0; overflow: hidden;
-  background: #030407;
+  background: #000000;
   font-family: 'Inter', system-ui, sans-serif;
-  font-size: 13px; color: #e8edf5;
+  font-size: 13px; color: #f2f2f2;
 }
 
 /* ─── Top bar ────────────────────────────────────────────────────────────── */
@@ -23,7 +23,7 @@
 .brand { display:flex; align-items:center; gap:9px; flex-shrink:0; user-select:none; }
 .brand-name {
   font-size: 13px; font-weight: 600;
-  color: rgba(200, 220, 255, 0.72);
+  color: rgba(255,255,255,0.45);
   letter-spacing: 0.04em; white-space: nowrap;
 }
 
@@ -31,21 +31,21 @@
 
 /* ─── Glass panel base — luminous edges ──────────────────────────────────── */
 .float-panel {
-  background: rgba(4, 8, 18, 0.88);
-  border: 1px solid rgba(140, 175, 230, 0.18);
+  background: rgba(16,16,16,0.88);
+  border: 1px solid rgba(255,255,255,0.189);
   border-radius: 12px;
   padding: 13px 15px;
   backdrop-filter: blur(20px) saturate(1.6);
   -webkit-backdrop-filter: blur(20px) saturate(1.6);
   box-shadow:
     /* outer glow — the luminous edge effect */
-    0 0 0 1px rgba(80, 120, 200, 0.08),
-    0 0 20px rgba(80, 120, 200, 0.06),
+    0 0 0 1px rgba(255,255,255,0.084),
+    0 0 20px rgba(255,255,255,0.063),
     /* depth shadow */
-    0 8px 32px rgba(0, 0, 0, 0.65),
+    0 8px 32px rgba(16,16,16,0.65),
     /* inner top highlight */
-    inset 0 1px 0 rgba(180, 210, 255, 0.07),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.025);
+    inset 0 1px 0 rgba(255,255,255,0.074),
+    inset 0 0 0 1px rgba(255,255,255,0.034);
   transition: border-color 200ms, box-shadow 200ms;
   position: relative;
 }
@@ -57,22 +57,22 @@
   border-radius: 13px;
   background: linear-gradient(
     135deg,
-    rgba(140, 180, 255, 0.10) 0%,
-    rgba(80, 120, 200, 0.04) 40%,
-    rgba(60, 100, 180, 0.06) 100%
+    rgba(255,255,255,0.105) 0%,
+    rgba(255,255,255,0.042) 40%,
+    rgba(255,255,255,0.063) 100%
   );
   pointer-events: none;
   z-index: -1;
 }
 
 .float-panel:hover {
-  border-color: rgba(140, 180, 240, 0.28);
+  border-color: rgba(255,255,255,0.294);
   box-shadow:
-    0 0 0 1px rgba(100, 140, 220, 0.12),
-    0 0 28px rgba(100, 140, 220, 0.10),
-    0 8px 32px rgba(0, 0, 0, 0.70),
-    inset 0 1px 0 rgba(180, 210, 255, 0.10),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+    0 0 0 1px rgba(255,255,255,0.127),
+    0 0 28px rgba(255,255,255,0.105),
+    0 8px 32px rgba(16,16,16,0.70),
+    inset 0 1px 0 rgba(255,255,255,0.105),
+    inset 0 0 0 1px rgba(255,255,255,0.041);
 }
 
 /* ─── Panels layout ──────────────────────────────────────────────────────── */
@@ -106,26 +106,26 @@
   backdrop-filter: blur(12px);
 }
 .eye-open {
-  background: rgba(4,8,18,0.82);
-  border: 1px solid rgba(120,160,220,0.16);
-  color: #5878a0;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+  background: rgba(16,16,16,0.82);
+  border: 1px solid rgba(255,255,255,0.169);
+  color: #a6a6a6;
+  box-shadow: 0 2px 12px rgba(16,16,16,0.4);
 }
 .eye-open:hover {
-  background: rgba(8,14,30,0.92);
-  border-color: rgba(160,188,216,0.3);
-  color: #a0bcd8;
-  box-shadow: 0 0 16px rgba(160,188,216,0.1), 0 2px 12px rgba(0,0,0,0.5);
+  background: rgba(16,16,16,0.92);
+  border-color: rgba(255,255,255,0.316);
+  color: #e4e4e4;
+  box-shadow: 0 0 16px rgba(255,255,255,0.105), 0 2px 12px rgba(16,16,16,0.5);
 }
 .eye-closed {
-  background: rgba(160,188,216,0.10);
-  border: 1px solid rgba(160,188,216,0.25);
-  color: #a0bcd8;
-  box-shadow: 0 0 20px rgba(160,188,216,0.14), 0 2px 12px rgba(0,0,0,0.4);
+  background: rgba(255,255,255,0.105);
+  border: 1px solid rgba(255,255,255,0.263);
+  color: #e4e4e4;
+  box-shadow: 0 0 20px rgba(255,255,255,0.147), 0 2px 12px rgba(16,16,16,0.4);
 }
 .eye-closed:hover {
-  background: rgba(160,188,216,0.18);
-  box-shadow: 0 0 28px rgba(160,188,216,0.22), 0 2px 12px rgba(0,0,0,0.5);
+  background: rgba(255,255,255,0.189);
+  box-shadow: 0 0 28px rgba(255,255,255,0.232), 0 2px 12px rgba(16,16,16,0.5);
 }
 
 /* ─── Animations ─────────────────────────────────────────────────────────── */
@@ -156,7 +156,7 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
 /* ─── Scrollbar ──────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar { width:4px; }
 ::-webkit-scrollbar-track { background:transparent; }
-::-webkit-scrollbar-thumb { background:rgba(140,175,220,0.18); border-radius:2px; }
+::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.189); border-radius:2px; }
 
 /* ─── Reduced motion ─────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion:reduce) {

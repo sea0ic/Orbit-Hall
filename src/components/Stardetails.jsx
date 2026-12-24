@@ -33,15 +33,15 @@ export default function StarDetails({ star, onClose }) {
             <div style={{
               width: '20px', height: '20px', borderRadius: '50%',
               background: 'radial-gradient(circle at 40% 40%, #ffffff, #c8d8f8)',
-              boxShadow: '0 0 8px rgba(200,220,255,0.4)',
+              boxShadow: '0 0 8px rgba(255,255,255,0.421)',
               flexShrink: 0,
             }} />
             <div>
-              <div style={{ color: '#e8edf5', fontSize: '15px', fontWeight: 600 }}>
+              <div style={{ color: '#f2f2f2', fontSize: '15px', fontWeight: 600 }}>
                 {star.name}
               </div>
               {star.constellation && (
-                <div style={{ color: '#7a90b0', fontSize: '11px' }}>{star.constellation}</div>
+                <div style={{ color: '#bebebe', fontSize: '11px' }}>{star.constellation}</div>
               )}
             </div>
           </div>
@@ -50,12 +50,12 @@ export default function StarDetails({ star, onClose }) {
           onClick={onClose}
           style={{
             background: 'none', border: 'none', cursor: 'pointer',
-            color: '#3d5070', padding: '0', marginLeft: '8px',
+            color: '#828282', padding: '0', marginLeft: '8px',
             display: 'flex', alignItems: 'center',
             transition: 'color 160ms',
           }}
-          onMouseEnter={e => e.currentTarget.style.color = '#7a90b0'}
-          onMouseLeave={e => e.currentTarget.style.color = '#3d5070'}
+          onMouseEnter={e => e.currentTarget.style.color = '#bebebe'}
+          onMouseLeave={e => e.currentTarget.style.color = '#828282'}
         >
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
             <path d="M2 2l8 8M10 2L2 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
@@ -105,9 +105,9 @@ export default function StarDetails({ star, onClose }) {
 function DetailItem({ label, value, mono, highlight }) {
   return (
     <div>
-      <div style={{ color: '#3d5070', fontSize: '10px', marginBottom: '1px' }}>{label}</div>
+      <div style={{ color: '#828282', fontSize: '10px', marginBottom: '1px' }}>{label}</div>
       <div style={{
-        color: highlight ? '#78c8a0' : '#e8edf5',
+        color: highlight ? '#78c8a0' : '#f2f2f2',
         fontSize: mono ? '10px' : '12px',
         fontFamily: mono ? 'Space Mono, monospace' : 'Inter, sans-serif',
         lineHeight: 1.3,

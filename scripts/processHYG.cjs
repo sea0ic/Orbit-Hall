@@ -104,6 +104,8 @@ for (let i = 1; i < lines.length; i++) {
   const spect  = (p[col['spect']] || '').trim().slice(0, 6);
   const con    = (p[col['con']]   || '').trim();
   const absMag = parseFloat(p[col['absmag']]);
+  const pmra   = parseFloat(p[col['pmra']]);
+  const pmdec  = parseFloat(p[col['pmdec']]);
 
   const entry = {
     ra:  Math.round(ra  * 100000) / 100000,
@@ -118,6 +120,8 @@ for (let i = 1; i < lines.length; i++) {
   if (spect)                      entry.sp   = spect;
   if (!isNaN(dist) && dist > 0)   entry.dist = Math.round(dist * 10) / 10;
   if (!isNaN(absMag))             entry.am   = Math.round(absMag * 10) / 10;
+  if (!isNaN(pmra) && Math.abs(pmra) < 9999)   entry.pmra  = Math.round(pmra  * 100) / 100;
+  if (!isNaN(pmdec) && Math.abs(pmdec) < 9999) entry.pmdec = Math.round(pmdec * 100) / 100;
 
   stars.push(entry);
 }
@@ -162,6 +166,8 @@ const output = `/**
  *   sp   — spectral type e.g. "A0V" (optional)
  *   dist — distance in parsecs (optional)
  *   am   — absolute magnitude (optional)
+ *   pmra — proper motion in RA*cos(dec), mas/yr (optional)
+ *   pmdec — proper motion in dec, mas/yr (optional)
  *
  * DO NOT EDIT. Re-run scripts/processHYG.cjs to regenerate.
  */

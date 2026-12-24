@@ -94,7 +94,7 @@ export default function AuthModal({ onClose, onAuth }) {
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
       style={{
         position:'fixed', inset:0, zIndex:500,
-        background:'rgba(2,4,10,0.80)',
+        background:'rgba(16,16,16,0.80)',
         backdropFilter:'blur(6px)',
         display:'flex', alignItems:'center', justifyContent:'center',
         padding:16,
@@ -103,25 +103,25 @@ export default function AuthModal({ onClose, onAuth }) {
     >
       <div style={{
         width:'100%', maxWidth:380,
-        background:'rgba(5,9,20,0.97)',
-        border:'1px solid rgba(120,160,220,0.16)',
+        background:'rgba(16,16,16,0.97)',
+        border:'1px solid rgba(255,255,255,0.169)',
         borderRadius:14,
         padding:28,
-        boxShadow:'0 24px 80px rgba(0,0,0,0.8)',
+        boxShadow:'0 24px 80px rgba(16,16,16,0.8)',
         animation:'slideUp 160ms ease',
       }}>
         {/* Header */}
         <div style={{ display:'flex', alignItems:'center', marginBottom:22 }}>
           <div>
-            <div style={{ color:'#e8edf5', fontSize:'18px', fontWeight:600 }}>
+            <div style={{ color:'#f2f2f2', fontSize:'18px', fontWeight:600 }}>
               {mode === 'signin' ? 'Sign in' : 'Create account'}
             </div>
-            <div style={{ color:'#3d5070', fontSize:'12px', marginTop:2 }}>Night Sky Journal</div>
+            <div style={{ color:'#828282', fontSize:'12px', marginTop:2 }}>Night Sky Journal</div>
           </div>
           <button onClick={onClose} style={{ marginLeft:'auto', background:'none', border:'none',
-            cursor:'pointer', color:'#3d5070', padding:4, transition:'color 120ms' }}
-            onMouseEnter={e=>e.currentTarget.style.color='#7a90b0'}
-            onMouseLeave={e=>e.currentTarget.style.color='#3d5070'}
+            cursor:'pointer', color:'#828282', padding:4, transition:'color 120ms' }}
+            onMouseEnter={e=>e.currentTarget.style.color='#bebebe'}
+            onMouseLeave={e=>e.currentTarget.style.color='#828282'}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
@@ -155,9 +155,9 @@ export default function AuthModal({ onClose, onAuth }) {
 
           <button type="submit" disabled={loading} style={{
             marginTop:4, padding:'10px 0', borderRadius:8,
-            background: loading ? 'rgba(160,188,216,0.08)' : 'rgba(160,188,216,0.15)',
-            border:'1px solid rgba(160,188,216,0.25)',
-            color: loading ? '#3d5070' : '#a0bcd8',
+            background: loading ? 'rgba(255,255,255,0.084)' : 'rgba(255,255,255,0.158)',
+            border:'1px solid rgba(255,255,255,0.263)',
+            color: loading ? '#828282' : '#e4e4e4',
             fontSize:'13px', fontWeight:600, cursor: loading ? 'default' : 'pointer',
             transition:'all 160ms',
           }}>
@@ -166,11 +166,11 @@ export default function AuthModal({ onClose, onAuth }) {
         </form>
 
         {/* Toggle mode */}
-        <div style={{ marginTop:18, textAlign:'center', color:'#3d5070', fontSize:'12px' }}>
+        <div style={{ marginTop:18, textAlign:'center', color:'#828282', fontSize:'12px' }}>
           {mode === 'signin' ? (
             <>Don't have an account?{' '}
               <button onClick={()=>{ setMode('signup'); setError(''); }}
-                style={{ background:'none', border:'none', color:'#7a90b0', cursor:'pointer',
+                style={{ background:'none', border:'none', color:'#bebebe', cursor:'pointer',
                   fontSize:'12px', textDecoration:'underline', padding:0 }}>
                 Sign up
               </button>
@@ -178,7 +178,7 @@ export default function AuthModal({ onClose, onAuth }) {
           ) : (
             <>Already have an account?{' '}
               <button onClick={()=>{ setMode('signin'); setError(''); }}
-                style={{ background:'none', border:'none', color:'#7a90b0', cursor:'pointer',
+                style={{ background:'none', border:'none', color:'#bebebe', cursor:'pointer',
                   fontSize:'12px', textDecoration:'underline', padding:0 }}>
                 Sign in
               </button>
@@ -187,7 +187,7 @@ export default function AuthModal({ onClose, onAuth }) {
         </div>
 
         {mode === 'signin' && (
-          <div style={{ marginTop:10, textAlign:'center', color:'#2d3d50', fontSize:'11px', lineHeight:1.5 }}>
+          <div style={{ marginTop:10, textAlign:'center', color:'#7d7d7d', fontSize:'11px', lineHeight:1.5 }}>
             Data is stored locally in your browser.<br/>
             Cloud sync coming in a future update.
           </div>
@@ -206,7 +206,7 @@ function Field({ label, type, value, onChange, placeholder, autoFocus }) {
   const [focused, setFocused] = useState(false);
   return (
     <div>
-      <label style={{ display:'block', color:'#5878a0', fontSize:'11px',
+      <label style={{ display:'block', color:'#a6a6a6', fontSize:'11px',
         letterSpacing:'0.06em', textTransform:'uppercase', marginBottom:5 }}>
         {label}
       </label>
@@ -215,12 +215,12 @@ function Field({ label, type, value, onChange, placeholder, autoFocus }) {
         placeholder={placeholder} autoFocus={autoFocus}
         onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
         style={{
-          width:'100%', background:'rgba(255,255,255,0.04)',
-          border:`1px solid ${focused?'rgba(160,188,216,0.3)':'rgba(120,160,220,0.14)'}`,
+          width:'100%', background:'rgba(255,255,255,0.054)',
+          border:`1px solid ${focused?'rgba(255,255,255,0.316)':'rgba(255,255,255,0.147)'}`,
           borderRadius:7, padding:'9px 12px',
-          color:'#e8edf5', fontSize:'13px', fontFamily:'Inter,sans-serif',
+          color:'#f2f2f2', fontSize:'13px', fontFamily:'Inter,sans-serif',
           outline:'none', boxSizing:'border-box',
-          boxShadow: focused ? '0 0 0 3px rgba(160,188,216,0.07)' : 'none',
+          boxShadow: focused ? '0 0 0 3px rgba(255,255,255,0.074)' : 'none',
           transition:'border-color 160ms, box-shadow 160ms',
         }}
       />

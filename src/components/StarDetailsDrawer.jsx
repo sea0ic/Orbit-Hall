@@ -4,9 +4,9 @@ import { PLANET_LORE } from '../utils/planetCalculations';
 
 // ─── Spectral class color map ─────────────────────────────────────────────────
 function spectralColor(cls) {
-  if (!cls) return '#e8edf5';
+  if (!cls) return '#f2f2f2';
   const c = cls[0].toUpperCase();
-  return { O:'#c0d0ff', B:'#d0e4ff', A:'#f0f4ff', F:'#fffaee', G:'#fff5d0', K:'#ffd890', M:'#ff9966', W:'#c0e8ff' }[c] || '#e8edf5';
+  return { O:'#c0d0ff', B:'#d0e4ff', A:'#f0f4ff', F:'#fffaee', G:'#fff5d0', K:'#ffd890', M:'#ff9966', W:'#c0e8ff' }[c] || '#f2f2f2';
 }
 
 function spectralLabel(cls) {
@@ -81,7 +81,7 @@ export default function StarDetailsDrawer({ star, planet, onClose }) {
 
   const isPlanet = !!planet;
   const lore = isPlanet ? PLANET_LORE[planet.id] : STAR_LORE[star?.id];
-  const sColor = star ? spectralColor(star.spectral) : (planet?.color || '#e8edf5');
+  const sColor = star ? spectralColor(star.spectral) : (planet?.color || '#f2f2f2');
   const altOk = obj.altitude !== undefined && obj.altitude >= 0;
 
   return (
@@ -101,13 +101,13 @@ export default function StarDetailsDrawer({ star, planet, onClose }) {
         style={{
           width: '100%',
           maxWidth: '560px',
-          background: 'rgba(5, 9, 20, 0.94)',
-          border: '1px solid rgba(120, 160, 220, 0.15)',
+          background: 'rgba(16,16,16,0.94)',
+          border: '1px solid rgba(255,255,255,0.158)',
           borderBottom: 'none',
           borderRadius: '16px 16px 0 0',
           backdropFilter: 'blur(20px) saturate(1.5)',
           WebkitBackdropFilter: 'blur(20px) saturate(1.5)',
-          boxShadow: '0 -8px 48px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.03) inset',
+          boxShadow: '0 -8px 48px rgba(16,16,16,0.7), 0 0 0 1px rgba(255,255,255,0.041) inset',
           transform: visible ? 'translateY(0)' : 'translateY(100%)',
           transition: 'transform 220ms cubic-bezier(0.32, 0.72, 0, 1)',
           pointerEvents: 'auto',
@@ -116,7 +116,7 @@ export default function StarDetailsDrawer({ star, planet, onClose }) {
       >
         {/* ── Drag handle ─────────────────────────────────────────────── */}
         <div style={{ display:'flex', justifyContent:'center', paddingTop:'10px' }}>
-          <div style={{ width:36, height:4, borderRadius:2, background:'rgba(120,160,220,0.2)' }} />
+          <div style={{ width:36, height:4, borderRadius:2, background:'rgba(255,255,255,0.211)' }} />
         </div>
 
         {/* ── Header ──────────────────────────────────────────────────── */}
@@ -153,7 +153,7 @@ export default function StarDetailsDrawer({ star, planet, onClose }) {
                 </span>
               )}
             </div>
-            <div style={{ color:'#7a90b0', fontSize:'12px', marginTop:2 }}>
+            <div style={{ color:'#bebebe', fontSize:'12px', marginTop:2 }}>
               {isPlanet ? 'Solar System · ' : (obj.constellation ? `${obj.constellation} · ` : '')}
               <span style={{ color: altOk ? '#78c8a0' : '#c07060' }}>
                 {altOk ? '● Visible now' : '● Below horizon'}
@@ -163,11 +163,11 @@ export default function StarDetailsDrawer({ star, planet, onClose }) {
 
           <button onClick={handleClose} style={{
             background:'none', border:'none', cursor:'pointer',
-            color:'#3d5070', padding:'4px', flexShrink:0,
+            color:'#828282', padding:'4px', flexShrink:0,
             transition:'color 160ms',
           }}
-            onMouseEnter={e=>e.currentTarget.style.color='#a0bcd8'}
-            onMouseLeave={e=>e.currentTarget.style.color='#3d5070'}
+            onMouseEnter={e=>e.currentTarget.style.color='#e4e4e4'}
+            onMouseLeave={e=>e.currentTarget.style.color='#828282'}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
@@ -179,8 +179,8 @@ export default function StarDetailsDrawer({ star, planet, onClose }) {
         <div style={{
           display:'flex', gap:0,
           margin:'12px 20px 0',
-          background:'rgba(255,255,255,0.03)',
-          border:'1px solid rgba(120,160,220,0.1)',
+          background:'rgba(255,255,255,0.041)',
+          border:'1px solid rgba(255,255,255,0.105)',
           borderRadius:8, overflow:'hidden',
         }}>
           {[
@@ -191,16 +191,16 @@ export default function StarDetailsDrawer({ star, planet, onClose }) {
           ].map((item, i, arr) => (
             <div key={item.label} style={{
               flex:1, padding:'8px 0', textAlign:'center',
-              borderRight: i < arr.length - 1 ? '1px solid rgba(120,160,220,0.08)' : 'none',
+              borderRight: i < arr.length - 1 ? '1px solid rgba(255,255,255,0.084)' : 'none',
             }}>
-              <div style={{ color:'#3d5070', fontSize:'9px', letterSpacing:'0.1em', textTransform:'uppercase' }}>{item.label}</div>
-              <div style={{ color:'#e8edf5', fontSize:'13px', fontFamily:'Space Mono, monospace', marginTop:2 }}>{item.value}</div>
+              <div style={{ color:'#828282', fontSize:'9px', letterSpacing:'0.1em', textTransform:'uppercase' }}>{item.label}</div>
+              <div style={{ color:'#f2f2f2', fontSize:'13px', fontFamily:'Space Mono, monospace', marginTop:2 }}>{item.value}</div>
             </div>
           ))}
         </div>
 
         {/* ── Tabs ────────────────────────────────────────────────────── */}
-        <div style={{ display:'flex', borderBottom:'1px solid rgba(120,160,220,0.1)', margin:'12px 20px 0', gap:2 }}>
+        <div style={{ display:'flex', borderBottom:'1px solid rgba(255,255,255,0.105)', margin:'12px 20px 0', gap:2 }}>
           {TABS.map(t => (
             <button
               key={t}
@@ -208,9 +208,9 @@ export default function StarDetailsDrawer({ star, planet, onClose }) {
               style={{
                 background:'none', border:'none', cursor:'pointer',
                 padding:'7px 14px 10px',
-                color: tab === t ? '#a0bcd8' : '#3d5070',
+                color: tab === t ? '#e4e4e4' : '#828282',
                 fontSize:'12px', fontWeight: tab === t ? 600 : 400,
-                borderBottom: tab === t ? '2px solid #a0bcd8' : '2px solid transparent',
+                borderBottom: tab === t ? '2px solid #e4e4e4' : '2px solid transparent',
                 marginBottom:'-1px',
                 transition:'color 160ms',
               }}
@@ -262,9 +262,9 @@ function OverviewTab({ obj, star, isPlanet, sColor }) {
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px 20px' }}>
       {rows.map(r => (
         <div key={r.label}>
-          <div style={{ color:'#3d5070', fontSize:'10px', letterSpacing:'0.06em', textTransform:'uppercase' }}>{r.label}</div>
+          <div style={{ color:'#828282', fontSize:'10px', letterSpacing:'0.06em', textTransform:'uppercase' }}>{r.label}</div>
           <div style={{
-            color: r.accent || '#e8edf5',
+            color: r.accent || '#f2f2f2',
             fontSize: r.mono ? '11px' : '13px',
             fontFamily: r.mono ? 'Space Mono, monospace' : 'Inter, sans-serif',
             marginTop:2, lineHeight:1.4,
@@ -282,7 +282,7 @@ function ScienceTab({ star, planet, isPlanet, lore }) {
 
   if (!text && !fact) {
     return (
-      <div style={{ color:'#3d5070', fontSize:'13px', lineHeight:1.7 }}>
+      <div style={{ color:'#828282', fontSize:'13px', lineHeight:1.7 }}>
         Detailed science data is available for the brightest named stars. More entries are being added.
       </div>
     );
@@ -291,18 +291,18 @@ function ScienceTab({ star, planet, isPlanet, lore }) {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
       {text && (
-        <p style={{ margin:0, color:'#c8d8ec', fontSize:'13px', lineHeight:1.75 }}>{text}</p>
+        <p style={{ margin:0, color:'#e9e9e9', fontSize:'13px', lineHeight:1.75 }}>{text}</p>
       )}
       {fact && (
         <div style={{
-          background:'rgba(160,188,216,0.07)',
-          border:'1px solid rgba(160,188,216,0.14)',
-          borderLeft:'3px solid #a0bcd8',
+          background:'rgba(255,255,255,0.074)',
+          border:'1px solid rgba(255,255,255,0.147)',
+          borderLeft:'3px solid #e4e4e4',
           borderRadius:'0 6px 6px 0',
           padding:'10px 14px',
         }}>
-          <div style={{ color:'#7a90b0', fontSize:'10px', letterSpacing:'0.1em', marginBottom:4 }}>QUICK FACT</div>
-          <p style={{ margin:0, color:'#e8edf5', fontSize:'12px', lineHeight:1.65 }}>{fact}</p>
+          <div style={{ color:'#bebebe', fontSize:'10px', letterSpacing:'0.1em', marginBottom:4 }}>QUICK FACT</div>
+          <p style={{ margin:0, color:'#f2f2f2', fontSize:'12px', lineHeight:1.65 }}>{fact}</p>
         </div>
       )}
       {!isPlanet && star && (
@@ -313,11 +313,11 @@ function ScienceTab({ star, planet, isPlanet, lore }) {
             { label:'Age',  value: star.spectral ? spectralToAge(star.spectral) : null },
           ].filter(r => r.value).map(r => (
             <div key={r.label} style={{
-              background:'rgba(255,255,255,0.03)', border:'1px solid rgba(120,160,220,0.1)',
+              background:'rgba(255,255,255,0.041)', border:'1px solid rgba(255,255,255,0.105)',
               borderRadius:6, padding:'8px 10px', textAlign:'center',
             }}>
-              <div style={{ color:'#3d5070', fontSize:'10px' }}>{r.label}</div>
-              <div style={{ color:'#e8edf5', fontSize:'11px', fontFamily:'Space Mono, monospace', marginTop:2 }}>{r.value}</div>
+              <div style={{ color:'#828282', fontSize:'10px' }}>{r.label}</div>
+              <div style={{ color:'#f2f2f2', fontSize:'11px', fontFamily:'Space Mono, monospace', marginTop:2 }}>{r.value}</div>
             </div>
           ))}
         </div>
@@ -339,9 +339,9 @@ function spectralToAge(cls) {
 function LoreTab({ lore, obj }) {
   if (!lore?.myth && !lore?.history) {
     return (
-      <div style={{ color:'#3d5070', fontSize:'13px', lineHeight:1.7 }}>
+      <div style={{ color:'#828282', fontSize:'13px', lineHeight:1.7 }}>
         <p style={{ margin:'0 0 10px' }}>
-          The name <em style={{ color:'#a0bcd8' }}>{obj.name}</em> has been carried across centuries of astronomical tradition.
+          The name <em style={{ color:'#e4e4e4' }}>{obj.name}</em> has been carried across centuries of astronomical tradition.
         </p>
         <p style={{ margin:0 }}>
           Detailed mythological and historical notes are available for the brightest named stars. More are being added continuously.
@@ -354,25 +354,25 @@ function LoreTab({ lore, obj }) {
     <div style={{ display:'flex', flexDirection:'column', gap:18 }}>
       {lore.myth && (
         <div>
-          <div style={{ color:'#7a90b0', fontSize:'10px', letterSpacing:'0.1em', marginBottom:8, display:'flex', alignItems:'center', gap:6 }}>
+          <div style={{ color:'#bebebe', fontSize:'10px', letterSpacing:'0.1em', marginBottom:8, display:'flex', alignItems:'center', gap:6 }}>
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-              <path d="M5 1l.8 2.5H8.5L6 5.2l.9 2.8L5 6.5 3.1 8l.9-2.8L1.5 3.5H4.2z" fill="#7a90b0"/>
+              <path d="M5 1l.8 2.5H8.5L6 5.2l.9 2.8L5 6.5 3.1 8l.9-2.8L1.5 3.5H4.2z" fill="#bebebe"/>
             </svg>
             MYTHOLOGY & CULTURE
           </div>
-          <p style={{ margin:0, color:'#c8d8ec', fontSize:'13px', lineHeight:1.78 }}>{lore.myth}</p>
+          <p style={{ margin:0, color:'#e9e9e9', fontSize:'13px', lineHeight:1.78 }}>{lore.myth}</p>
         </div>
       )}
       {lore.history && (
         <div>
-          <div style={{ color:'#7a90b0', fontSize:'10px', letterSpacing:'0.1em', marginBottom:8, display:'flex', alignItems:'center', gap:6 }}>
+          <div style={{ color:'#bebebe', fontSize:'10px', letterSpacing:'0.1em', marginBottom:8, display:'flex', alignItems:'center', gap:6 }}>
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-              <circle cx="5" cy="5" r="3.5" stroke="#7a90b0" strokeWidth="1.2"/>
-              <path d="M5 3v2.5l1.5 1" stroke="#7a90b0" strokeWidth="1.2" strokeLinecap="round"/>
+              <circle cx="5" cy="5" r="3.5" stroke="#bebebe" strokeWidth="1.2"/>
+              <path d="M5 3v2.5l1.5 1" stroke="#bebebe" strokeWidth="1.2" strokeLinecap="round"/>
             </svg>
             DISCOVERY & HISTORY
           </div>
-          <p style={{ margin:0, color:'#c8d8ec', fontSize:'13px', lineHeight:1.78 }}>{lore.history}</p>
+          <p style={{ margin:0, color:'#e9e9e9', fontSize:'13px', lineHeight:1.78 }}>{lore.history}</p>
         </div>
       )}
     </div>

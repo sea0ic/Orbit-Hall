@@ -4,6 +4,8 @@ import SearchBar from './components/Searchbar';
 import LocationPanel from './components/Locationpanel';
 import WeatherPanel from './components/Weatherpanel';
 import TimeControls from './components/TimeControl';
+import TimeRewind from './components/TimeRewind';
+import { useTimeRewind } from './utils/useTimeRewind';
 import StarDetailsDrawer from './components/StarDetailsDrawer';
 import DeepSkyDrawer from './components/DeepSkyDrawer';
 import Journal from './components/Journal';
@@ -11,7 +13,7 @@ import AuthModal, { useAuth } from './components/AuthModal';
 import MoonPanel from './components/MoonPanel';
 import TonightHighlights from './components/TonightHighlights';
 import LayerControls, { DEFAULT_LAYERS } from './components/LayerControls';
-import { equatorialToHorizon } from './utils/skyCalculations';
+import { j2000ToHorizon } from './utils/skyCalculations';
 import { computePlanetPositions } from './utils/planetCalculations';
 import './App.css';
 
@@ -36,8 +38,13 @@ export default function App() {
   const [showLayers, setShowLayers] = useState(false);
 
   const [layers, setLayers] = useState(()=>{
-    try{const s=localStorage.getItem(LAYERS_KEY);return s?{...DEFAULT_LAYERS,...JSON.parse(s)}:DEFAULT_LAYERS;}
-    catch{return DEFAULT_LAYERS;}
+    try{
+      const s=localStorage.getItem(LAYERS_KEY);
+      if(!s)return DEFAULT_LAYERS;
+      const saved=JSON.parse(s);
+      delete saved.redMode;
+      return {...DEFAULT_LAYERS,...saved};
+    }catch{return DEFAULT_LAYERS;}
   });
 
   const { user, signOut, refresh } = useAuth();
@@ -53,17 +60,22 @@ export default function App() {
     return()=>clearInterval(t);
   },[isNowMode]);
 
-  // Close any selection when red mode is toggled
   const drawerOpen = !!(selectedStar || selectedPlanet || selectedDSO);
 
-  const handleTimeChange = useCallback(date=>{
+  const pauseRewindRef = useRef(()=>{});
+  const handleTimeChange = useCallback((date, fromRewind = false)=>{
+    if(!fromRewind) pauseRewindRef.current();
     setObservingTime(date);
-    setIsNowMode(Math.abs(date-Date.now())<90000);
+    setIsNowMode(!fromRewind && Math.abs(date-Date.now())<90000);
   },[]);
+
+  const rewind = useTimeRewind(observingTime, handleTimeChange);
+  const { togglePlay: toggleRewind, setDirection: setRewindDirection, setPlaying: setRewindPlaying } = rewind;
+  useEffect(() => { pauseRewindRef.current = () => setRewindPlaying(false); }, [setRewindPlaying]);
 
   const handleSelectStar = useCallback(star=>{
     if(!star){setSelectedStar(null);return;}
-    const hor=equatorialToHorizon(star.ra,star.dec,location?.lat??51.5,location?.lon??0,observingTime);
+    const hor=j2000ToHorizon(star.ra,star.dec,location?.lat??51.5,location?.lon??0,observingTime);
     setSelectedStar(hor?{...star,...hor}:star);
     setSelectedPlanet(null);setSelectedDSO(null);
   },[location,observingTime]);
@@ -75,7 +87,7 @@ export default function App() {
 
   const handleSelectDSO = useCallback(dso=>{
     if(!dso){setSelectedDSO(null);return;}
-    const hor=equatorialToHorizon(dso.ra,dso.dec,location?.lat??51.5,location?.lon??0,observingTime);
+    const hor=j2000ToHorizon(dso.ra,dso.dec,location?.lat??51.5,location?.lon??0,observingTime);
     setSelectedDSO(hor?{...dso,...hor}:dso);
     setSelectedStar(null);setSelectedPlanet(null);
   },[location,observingTime]);
@@ -84,7 +96,7 @@ export default function App() {
     const lat=location?.lat??51.5,lon=location?.lon??0;
     if(item.type==='star'){
       const star=item.data;
-      const hor=equatorialToHorizon(star.ra,star.dec,lat,lon,observingTime);
+      const hor=j2000ToHorizon(star.ra,star.dec,lat,lon,observingTime);
       setSelectedStar(hor?{...star,...hor}:star);setSelectedPlanet(null);setSelectedDSO(null);
       setTargetStar(star);
     } else if(item.type==='planet'){
@@ -95,7 +107,7 @@ export default function App() {
       }catch{}
     } else if(item.type==='dso'){
       const dso=item.data;
-      const hor=equatorialToHorizon(dso.ra,dso.dec,lat,lon,observingTime);
+      const hor=j2000ToHorizon(dso.ra,dso.dec,lat,lon,observingTime);
       setSelectedDSO(hor?{...dso,...hor}:dso);setSelectedStar(null);setSelectedPlanet(null);
       setTargetStar({ra:dso.ra,dec:dso.dec,id:dso.id,name:dso.name});
     } else if(item.type==='constellation'){
@@ -120,34 +132,26 @@ export default function App() {
   // Keyboard shortcuts
   useEffect(()=>{
     const h=e=>{
-      if(e.target.matches('input,textarea'))return;
+      if(e.target.closest('input,textarea,select,button'))return;
       if(e.key==='h')setUiVisible(v=>!v);
       if(e.key==='Escape'){handleCloseDrawer();setShowLayers(false);}
       if(e.key==='l')setShowLayers(v=>!v);
+      if(e.key===' '){e.preventDefault();toggleRewind();}
+      if(e.key==='r'||e.key==='R')setRewindDirection(d=>-d);
     };
     window.addEventListener('keydown',h);
     return()=>window.removeEventListener('keydown',h);
-  },[handleCloseDrawer]);
+  },[handleCloseDrawer,toggleRewind,setRewindDirection]);
 
   return(
-    <div className="app-root" style={layers.redMode?{filter:'url(#red-filter)'}:{}}>
-
-      {/* Red mode SVG filter */}
-      {layers.redMode&&(
-        <svg style={{position:'fixed',width:0,height:0}}>
-          <defs>
-            <filter id="red-filter">
-              <feColorMatrix type="matrix" values="0.4 0 0 0 0.4  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
-            </filter>
-          </defs>
-        </svg>
-      )}
+    <div className="app-root">
 
       {/* Sky canvas */}
       <PlanetariumMap
         ref={mapRef}
         location={location}
         observingTime={observingTime}
+        isNowMode={isNowMode}
         selectedStar={selectedStar}
         selectedPlanet={selectedPlanet}
         selectedDSO={selectedDSO}
@@ -175,10 +179,10 @@ export default function App() {
           <button onClick={()=>setShowLayers(v=>!v)} title="Sky Layers (L)"
             style={{
               height:32, borderRadius:7,
-              background:showLayers?'rgba(160,188,216,0.13)':'rgba(4,8,18,0.82)',
-              border:`1px solid ${showLayers?'rgba(160,188,216,0.28)':'rgba(140,175,230,0.18)'}`,
+              background:showLayers?'rgba(255,255,255,0.136)':'rgba(16,16,16,0.82)',
+              border:`1px solid ${showLayers?'rgba(255,255,255,0.294)':'rgba(255,255,255,0.189)'}`,
               backdropFilter:'blur(14px)',
-              cursor:'pointer', color:showLayers?'#a0bcd8':'#5878a0',
+              cursor:'pointer', color:showLayers?'#e4e4e4':'#a6a6a6',
               padding:'0 11px', fontSize:'12px', fontWeight:500,
               display:'flex', alignItems:'center', gap:6,
               transition:'all 160ms', whiteSpace:'nowrap',
@@ -188,7 +192,7 @@ export default function App() {
 
           {user?(
             <div style={{display:'flex',alignItems:'center',gap:7}}>
-              <div style={{width:28,height:28,borderRadius:'50%',background:'rgba(160,188,216,0.14)',border:'1px solid rgba(160,188,216,0.22)',display:'flex',alignItems:'center',justifyContent:'center',color:'#a0bcd8',fontSize:'11px',fontWeight:600,userSelect:'none'}}>
+              <div style={{width:28,height:28,borderRadius:'50%',background:'rgba(255,255,255,0.147)',border:'1px solid rgba(255,255,255,0.232)',display:'flex',alignItems:'center',justifyContent:'center',color:'#e4e4e4',fontSize:'11px',fontWeight:600,userSelect:'none'}}>
                 {user.name?.[0]?.toUpperCase()||'?'}
               </div>
               <button onClick={signOut} style={smallBtn}>Sign out</button>
@@ -226,24 +230,42 @@ export default function App() {
             onZoomOut={()=>mapRef.current?.zoomOut()}
             onResetView={()=>mapRef.current?.resetView()}
           />
+          <div style={{marginBottom:8}}>
+            <TimeRewind
+              observingTime={observingTime} location={location} isNowMode={isNowMode}
+              playing={rewind.playing} direction={rewind.direction}
+              speedKey={rewind.speedKey} spanKey={rewind.spanKey}
+              windowCenter={rewind.windowCenter}
+              onTogglePlay={rewind.togglePlay}
+              onSetDirection={rewind.setDirection}
+              onSetSpeed={rewind.setSpeedKey}
+              onSetSpan={rewind.setSpanKey}
+              onScrub={rewind.scrub}
+              onPickEvent={rewind.pickEvent}
+              onNow={rewind.jumpToNow}
+            />
+          </div>
           <div style={{marginTop:8,display:'flex',justifyContent:'flex-end',position:'relative'}}>
             <Journal location={location} observingTime={observingTime}/>
           </div>
         </div>
       </div>
 
+      {rewind.playing && rewind.direction < 0 && (
+        <div style={{
+          position:'fixed', inset:0, zIndex:5, pointerEvents:'none',
+          background:'radial-gradient(ellipse at center, transparent 58%, rgba(144,144,200,0.085) 100%)',
+          animation:'konshuPulse 3.2s ease-in-out infinite',
+        }}>
+          <style>{`@keyframes konshuPulse{0%,100%{opacity:.45}50%{opacity:1}}`}</style>
+        </div>
+      )}
+
       {/* Eye toggle */}
       <button onClick={()=>setUiVisible(v=>!v)} title={uiVisible?'Hide controls (H)':'Show controls (H)'}
         className={`eye-toggle ${uiVisible?'eye-open':'eye-closed'}`}>
         {uiVisible?<EyeOpen/>:<EyeClosed/>}
       </button>
-
-      {/* Milky Way photograph credit — CC BY 4.0 requires a visible credit */}
-      <div style={{position:'fixed',left:12,bottom:10,zIndex:40,fontSize:'11px',
-        color:'rgba(150,175,205,.5)',letterSpacing:.2,pointerEvents:'none',
-        textShadow:'0 1px 2px rgba(0,0,0,.6)'}}>
-        Milky Way: ESO/S. Brunier (CC BY 4.0)
-      </div>
 
       {/* Star / planet details */}
       {drawerOpen&&!selectedDSO&&(
@@ -264,7 +286,7 @@ export default function App() {
   );
 }
 
-function BrandMark(){return(<svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="9.5" stroke="rgba(160,188,216,0.10)" strokeWidth="1"/><circle cx="11" cy="11" r="6" stroke="rgba(160,188,216,0.22)" strokeWidth="1"/><circle cx="11" cy="11" r="2.4" fill="#a0bcd8"/><circle cx="11" cy="11" r="2.4" fill="url(#bm)" opacity=".7"/><circle cx="4.5" cy="4.5" r=".9" fill="#c8d8f8" opacity=".85"/><circle cx="17" cy="4" r=".6" fill="#c8d8f8" opacity=".65"/><circle cx="15" cy="16.5" r=".75" fill="#c8d8f8" opacity=".75"/><circle cx="3.5" cy="14" r=".5" fill="#c8d8f8" opacity=".55"/><circle cx="18" cy="12" r=".5" fill="#c8d8f8" opacity=".5"/><defs><radialGradient id="bm" cx="40%" cy="35%" r="60%"><stop offset="0%" stopColor="#fff" stopOpacity=".9"/><stop offset="100%" stopColor="#a0bcd8" stopOpacity="0"/></radialGradient></defs></svg>);}
+function BrandMark(){return(<svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="9.5" stroke="rgba(255,255,255,0.105)" strokeWidth="1"/><circle cx="11" cy="11" r="6" stroke="rgba(255,255,255,0.232)" strokeWidth="1"/><circle cx="11" cy="11" r="2.4" fill="#e4e4e4"/><circle cx="11" cy="11" r="2.4" fill="url(#bm)" opacity=".7"/><circle cx="4.5" cy="4.5" r=".9" fill="#c8d8f8" opacity=".85"/><circle cx="17" cy="4" r=".6" fill="#c8d8f8" opacity=".65"/><circle cx="15" cy="16.5" r=".75" fill="#c8d8f8" opacity=".75"/><circle cx="3.5" cy="14" r=".5" fill="#c8d8f8" opacity=".55"/><circle cx="18" cy="12" r=".5" fill="#c8d8f8" opacity=".5"/><defs><radialGradient id="bm" cx="40%" cy="35%" r="60%"><stop offset="0%" stopColor="#fff" stopOpacity=".9"/><stop offset="100%" stopColor="#e4e4e4" stopOpacity="0"/></radialGradient></defs></svg>);}
 const EyeOpen=()=>(<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><ellipse cx="8" cy="8" rx="6.5" ry="4" stroke="currentColor" strokeWidth="1.3"/><circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.3"/></svg>);
 const EyeClosed=()=>(<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8s2-4 6-4 6 4 6 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M3 11l1.5-2M13 11l-1.5-2M8 12v-2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>);
 const LayersIcon=()=>(<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5l5.5 3L7 7.5 1.5 4.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/><path d="M1.5 7.5l5.5 3 5.5-3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/></svg>);
@@ -273,11 +295,11 @@ function OnboardHint(){
   const[show,setShow]=useState(()=>!localStorage.getItem('nsj_hinted'));
   useEffect(()=>{if(!show)return;const t=setTimeout(()=>{setShow(false);localStorage.setItem('nsj_hinted','1');},6000);return()=>clearTimeout(t);},[show]);
   if(!show)return null;
-  return(<div style={{position:'fixed',bottom:28,left:'50%',transform:'translateX(-50%)',background:'rgba(4,8,18,.9)',border:'1px solid rgba(120,160,220,.14)',borderRadius:24,padding:'8px 20px',backdropFilter:'blur(12px)',color:'rgba(160,188,216,.65)',fontSize:'12px',pointerEvents:'none',display:'flex',gap:20,alignItems:'center',zIndex:50,animation:'fadeSlideUp 400ms ease',whiteSpace:'nowrap'}}>
+  return(<div style={{position:'fixed',bottom:28,left:'50%',transform:'translateX(-50%)',background:'rgba(16,16,16,.9)',border:'1px solid rgba(255,255,255,0.147)',borderRadius:24,padding:'8px 20px',backdropFilter:'blur(12px)',color:'rgba(255,255,255,0.45)',fontSize:'12px',pointerEvents:'none',display:'flex',gap:20,alignItems:'center',zIndex:50,animation:'fadeSlideUp 400ms ease',whiteSpace:'nowrap'}}>
     <span>🖱 Drag to pan</span><span>⚲ Scroll to zoom</span><span>★ Click to inspect</span>
     <style>{`@keyframes fadeSlideUp{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}`}</style>
   </div>);
 }
 
-const smallBtn={background:'transparent',border:'1px solid rgba(120,160,220,.14)',borderRadius:5,padding:'4px 10px',color:'#5878a0',cursor:'pointer',fontSize:'11px',transition:'all 160ms'};
-const accentBtn={background:'rgba(160,188,216,.10)',border:'1px solid rgba(160,188,216,.22)',borderRadius:6,padding:'5px 14px',color:'#a0bcd8',cursor:'pointer',fontSize:'12px',fontWeight:500,transition:'all 160ms'};
+const smallBtn={background:'transparent',border:'1px solid rgba(255,255,255,0.147)',borderRadius:5,padding:'4px 10px',color:'#a6a6a6',cursor:'pointer',fontSize:'11px',transition:'all 160ms'};
+const accentBtn={background:'rgba(255,255,255,0.105)',border:'1px solid rgba(255,255,255,0.232)',borderRadius:6,padding:'5px 14px',color:'#e4e4e4',cursor:'pointer',fontSize:'12px',fontWeight:500,transition:'all 160ms'};

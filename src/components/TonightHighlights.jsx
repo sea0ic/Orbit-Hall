@@ -32,52 +32,52 @@ export default function TonightHighlights({ location, observingTime, onSelectSta
 
   return (
     <>
-      {/* ── Trigger button ───────────────────────────────────────────── */}
+      {/* â”€â”€ Trigger button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <button
         onClick={() => setModalOpen(true)}
         title="Tonight's Sky"
         style={{
           height: 36, borderRadius: 8,
-          background: 'rgba(5,9,20,0.82)',
-          border: '1px solid rgba(120,160,220,0.18)',
+          background: 'rgba(16,16,16,0.82)',
+          border: '1px solid rgba(255,255,255,0.189)',
           backdropFilter: 'blur(14px)',
           cursor: 'pointer',
           display: 'flex', alignItems: 'center', gap: 7,
           padding: '0 14px',
-          color: '#7a90b0',
+          color: '#bebebe',
           fontSize: '12px', fontWeight: 500,
           transition: 'all 180ms',
           whiteSpace: 'nowrap',
-          boxShadow: '0 2px 12px rgba(0,0,0,0.4)',
+          boxShadow: '0 2px 12px rgba(16,16,16,0.4)',
         }}
         onMouseEnter={e => {
-          e.currentTarget.style.background = 'rgba(10,18,36,0.92)';
-          e.currentTarget.style.borderColor = 'rgba(160,188,216,0.32)';
-          e.currentTarget.style.color = '#a0bcd8';
-          e.currentTarget.style.boxShadow = '0 0 18px rgba(160,188,216,0.1), 0 2px 12px rgba(0,0,0,0.4)';
+          e.currentTarget.style.background = 'rgba(16,16,16,0.92)';
+          e.currentTarget.style.borderColor = 'rgba(255,255,255,0.338)';
+          e.currentTarget.style.color = '#e4e4e4';
+          e.currentTarget.style.boxShadow = '0 0 18px rgba(255,255,255,0.105), 0 2px 12px rgba(16,16,16,0.4)';
         }}
         onMouseLeave={e => {
-          e.currentTarget.style.background = 'rgba(5,9,20,0.82)';
-          e.currentTarget.style.borderColor = 'rgba(120,160,220,0.18)';
-          e.currentTarget.style.color = '#7a90b0';
-          e.currentTarget.style.boxShadow = '0 2px 12px rgba(0,0,0,0.4)';
+          e.currentTarget.style.background = 'rgba(16,16,16,0.82)';
+          e.currentTarget.style.borderColor = 'rgba(255,255,255,0.189)';
+          e.currentTarget.style.color = '#bebebe';
+          e.currentTarget.style.boxShadow = '0 2px 12px rgba(16,16,16,0.4)';
         }}
       >
-        <span style={{ fontSize: 15 }}>{moonItem ? moonItem.icon : '✦'}</span>
+        <span style={{ fontSize: 15 }}>{moonItem ? moonItem.icon : 'âœ¦'}</span>
         <span>Tonight's Sky</span>
         {highlights.length > 0 && (
           <span style={{
-            background: 'rgba(160,188,216,0.12)',
-            border: '1px solid rgba(160,188,216,0.18)',
+            background: 'rgba(255,255,255,0.127)',
+            border: '1px solid rgba(255,255,255,0.189)',
             borderRadius: 10, padding: '1px 6px',
-            fontSize: '10px', color: '#a0bcd8',
+            fontSize: '10px', color: '#e4e4e4',
           }}>
             {highlights.length}
           </span>
         )}
       </button>
 
-      {/* ── Full-screen modal overlay ────────────────────────────────── */}
+      {/* â”€â”€ Full-screen modal overlay â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {modalOpen && (
         <HighlightsModal
           highlights={highlights}
@@ -91,14 +91,14 @@ export default function TonightHighlights({ location, observingTime, onSelectSta
   );
 }
 
-// ── Modal ──────────────────────────────────────────────────────────────────────
+// â”€â”€ Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function HighlightsModal({ highlights, moonItem, date, onSelect, onClose }) {
   return (
     <div
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
       style={{
         position: 'fixed', inset: 0, zIndex: 600,
-        background: 'rgba(2,4,12,0.75)',
+        background: 'rgba(16,16,16,0.75)',
         backdropFilter: 'blur(8px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         padding: 20,
@@ -109,50 +109,50 @@ function HighlightsModal({ highlights, moonItem, date, onSelect, onClose }) {
         width: '100%', maxWidth: 560,
         /* Square-ish: fixed aspect ratio via min/max height */
         minHeight: 460, maxHeight: '80vh',
-        background: 'rgba(4,8,18,0.97)',
-        border: '1px solid rgba(120,160,220,0.2)',
+        background: 'rgba(16,16,16,0.97)',
+        border: '1px solid rgba(255,255,255,0.211)',
         borderRadius: 16,
         overflow: 'hidden',
         boxShadow: `
-          0 0 0 1px rgba(160,188,216,0.06) inset,
-          0 32px 80px rgba(0,0,0,0.85),
-          0 0 60px rgba(100,140,220,0.06)
+          0 0 0 1px rgba(255,255,255,0.063) inset,
+          0 32px 80px rgba(16,16,16,0.85),
+          0 0 60px rgba(255,255,255,0.063)
         `,
         display: 'flex', flexDirection: 'column',
         animation: 'modalIn 180ms cubic-bezier(0.32,0.72,0,1)',
       }}>
 
-        {/* ── Header ───────────────────────────────────────────────── */}
+        {/* â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <div style={{
           padding: '18px 22px 14px',
-          borderBottom: '1px solid rgba(120,160,220,0.1)',
+          borderBottom: '1px solid rgba(255,255,255,0.105)',
           display: 'flex', alignItems: 'center', gap: 10,
-          background: 'rgba(255,255,255,0.018)',
+          background: 'rgba(255,255,255,0.024)',
         }}>
           <div style={{
             width: 34, height: 34, borderRadius: 9,
-            background: 'rgba(160,188,216,0.08)',
-            border: '1px solid rgba(160,188,216,0.15)',
+            background: 'rgba(255,255,255,0.084)',
+            border: '1px solid rgba(255,255,255,0.158)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 18,
           }}>
-            {moonItem ? moonItem.icon : '✦'}
+            {moonItem ? moonItem.icon : 'âœ¦'}
           </div>
           <div>
-            <div style={{ color: '#e8edf5', fontSize: '16px', fontWeight: 600 }}>Tonight's Sky</div>
-            <div style={{ color: '#3d5070', fontSize: '11px', fontFamily: 'Space Mono,monospace', marginTop: 1 }}>
+            <div style={{ color: '#f2f2f2', fontSize: '16px', fontWeight: 600 }}>Tonight's Sky</div>
+            <div style={{ color: '#828282', fontSize: '11px', fontFamily: 'Space Mono,monospace', marginTop: 1 }}>
               {date.toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' })}
-              {' · '}
+              {' Â· '}
               {date.toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' })}
             </div>
           </div>
           <button onClick={onClose} style={{
             marginLeft: 'auto', background: 'none', border: 'none',
-            cursor: 'pointer', color: '#3d5070', padding: 4,
+            cursor: 'pointer', color: '#828282', padding: 4,
             borderRadius: 6, transition: 'color 120ms, background 120ms',
           }}
-            onMouseEnter={e => { e.currentTarget.style.color='#a0bcd8'; e.currentTarget.style.background='rgba(160,188,216,0.08)'; }}
-            onMouseLeave={e => { e.currentTarget.style.color='#3d5070'; e.currentTarget.style.background='none'; }}
+            onMouseEnter={e => { e.currentTarget.style.color='#e4e4e4'; e.currentTarget.style.background='rgba(255,255,255,0.084)'; }}
+            onMouseLeave={e => { e.currentTarget.style.color='#828282'; e.currentTarget.style.background='none'; }}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
@@ -160,12 +160,12 @@ function HighlightsModal({ highlights, moonItem, date, onSelect, onClose }) {
           </button>
         </div>
 
-        {/* ── Sky quality banner ───────────────────────────────────── */}
+        {/* â”€â”€ Sky quality banner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         {moonItem && (
           <div style={{
             padding: '10px 22px',
-            background: 'rgba(255,255,255,0.012)',
-            borderBottom: '1px solid rgba(120,160,220,0.07)',
+            background: 'rgba(255,255,255,0.016)',
+            borderBottom: '1px solid rgba(255,255,255,0.074)',
             display: 'flex', alignItems: 'center', gap: 10,
           }}>
             <div style={{
@@ -177,13 +177,13 @@ function HighlightsModal({ highlights, moonItem, date, onSelect, onClose }) {
             <span style={{ color: getSkyColor(moonItem), fontSize: '12px', fontWeight: 500 }}>
               {getSkyLabel(moonItem)}
             </span>
-            <span style={{ color: '#3d5070', fontSize: '11px' }}>
+            <span style={{ color: '#828282', fontSize: '11px' }}>
               {moonItem.skyNote}
             </span>
           </div>
         )}
 
-        {/* ── Grid of highlight cards ──────────────────────────────── */}
+        {/* â”€â”€ Grid of highlight cards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <div style={{
           flex: 1, overflowY: 'auto',
           padding: '14px 16px',
@@ -193,7 +193,7 @@ function HighlightsModal({ highlights, moonItem, date, onSelect, onClose }) {
           alignContent: 'start',
         }}>
           {highlights.length === 0 && (
-            <div style={{ gridColumn: '1/-1', textAlign: 'center', color: '#3d5070',
+            <div style={{ gridColumn: '1/-1', textAlign: 'center', color: '#828282',
               fontSize: '13px', padding: '40px 0' }}>
               No highlights computed. Check your location setting.
             </div>
@@ -203,24 +203,24 @@ function HighlightsModal({ highlights, moonItem, date, onSelect, onClose }) {
           ))}
         </div>
 
-        {/* ── Footer ───────────────────────────────────────────────── */}
+        {/* â”€â”€ Footer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <div style={{
           padding: '10px 22px',
-          borderTop: '1px solid rgba(120,160,220,0.08)',
+          borderTop: '1px solid rgba(255,255,255,0.084)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
-          <span style={{ color: '#2d3d50', fontSize: '11px' }}>
+          <span style={{ color: '#7d7d7d', fontSize: '11px' }}>
             Click a star or planet card to navigate the sky
           </span>
           <button onClick={onClose} style={{
-            background: 'rgba(160,188,216,0.08)',
-            border: '1px solid rgba(160,188,216,0.15)',
+            background: 'rgba(255,255,255,0.084)',
+            border: '1px solid rgba(255,255,255,0.158)',
             borderRadius: 6, padding: '5px 14px',
-            color: '#7a90b0', cursor: 'pointer', fontSize: '12px',
+            color: '#bebebe', cursor: 'pointer', fontSize: '12px',
             transition: 'all 140ms',
           }}
-            onMouseEnter={e => { e.currentTarget.style.background='rgba(160,188,216,0.15)'; e.currentTarget.style.color='#a0bcd8'; }}
-            onMouseLeave={e => { e.currentTarget.style.background='rgba(160,188,216,0.08)'; e.currentTarget.style.color='#7a90b0'; }}
+            onMouseEnter={e => { e.currentTarget.style.background='rgba(255,255,255,0.158)'; e.currentTarget.style.color='#e4e4e4'; }}
+            onMouseLeave={e => { e.currentTarget.style.background='rgba(255,255,255,0.084)'; e.currentTarget.style.color='#bebebe'; }}
           >
             Close
           </button>
@@ -235,7 +235,7 @@ function HighlightsModal({ highlights, moonItem, date, onSelect, onClose }) {
   );
 }
 
-// ── Single highlight card ──────────────────────────────────────────────────────
+// â”€â”€ Single highlight card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function HighlightCard({ item, onSelect }) {
   const [hovered, setHovered] = useState(false);
   const interactive = item.type === 'star' || item.type === 'planet';
@@ -247,19 +247,19 @@ function HighlightCard({ item, onSelect }) {
       onMouseLeave={() => setHovered(false)}
       style={{
         background: hovered && interactive
-          ? 'rgba(255,255,255,0.04)'
-          : 'rgba(255,255,255,0.02)',
+          ? 'rgba(255,255,255,0.054)'
+          : 'rgba(255,255,255,0.027)',
         border: `1px solid ${hovered && interactive
           ? `${item.color}40`
-          : 'rgba(120,160,220,0.1)'}`,
+          : 'rgba(255,255,255,0.105)'}`,
         borderRadius: 10,
         padding: '13px 14px',
         cursor: interactive ? 'pointer' : 'default',
         transition: 'all 160ms',
         display: 'flex', flexDirection: 'column', gap: 8,
         boxShadow: hovered && interactive
-          ? `0 0 20px ${item.color}18, inset 0 1px 0 rgba(255,255,255,0.04)`
-          : 'inset 0 1px 0 rgba(255,255,255,0.02)',
+          ? `0 0 20px ${item.color}18, inset 0 1px 0 rgba(255,255,255,0.054)`
+          : 'inset 0 1px 0 rgba(255,255,255,0.027)',
       }}
     >
       {/* Top row: icon + type badge */}
@@ -286,7 +286,7 @@ function HighlightCard({ item, onSelect }) {
 
       {/* Title + subtitle */}
       <div>
-        <div style={{ color: '#e8edf5', fontSize: '14px', fontWeight: 600, lineHeight: 1.3 }}>
+        <div style={{ color: '#f2f2f2', fontSize: '14px', fontWeight: 600, lineHeight: 1.3 }}>
           {item.title}
         </div>
         <div style={{ color: item.color, fontSize: '11px', marginTop: 3, opacity: 0.85 }}>
@@ -296,11 +296,11 @@ function HighlightCard({ item, onSelect }) {
 
       {/* Detail */}
       <div style={{
-        color: '#3d5070', fontSize: '10px',
+        color: '#828282', fontSize: '10px',
         fontFamily: 'Space Mono, monospace',
         lineHeight: 1.6, marginTop: 'auto',
         paddingTop: 6,
-        borderTop: '1px solid rgba(120,160,220,0.07)',
+        borderTop: '1px solid rgba(255,255,255,0.074)',
       }}>
         {item.detail}
       </div>
@@ -308,7 +308,7 @@ function HighlightCard({ item, onSelect }) {
       {/* Navigate hint */}
       {interactive && (
         <div style={{
-          color: '#3d5878', fontSize: '10px',
+          color: '#7d7d7d', fontSize: '10px',
           opacity: hovered ? 1 : 0,
           transition: 'opacity 140ms',
           display: 'flex', alignItems: 'center', gap: 4,

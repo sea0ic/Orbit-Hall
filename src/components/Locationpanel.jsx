@@ -62,28 +62,28 @@ export default function LocationPanel({ location, onLocationChange }) {
       }}>
         <div style={{
           width:24, height:24, borderRadius:6, flexShrink:0,
-          background:'rgba(120,160,220,0.08)', border:'1px solid rgba(120,160,220,0.14)',
+          background:'rgba(255,255,255,0.084)', border:'1px solid rgba(255,255,255,0.147)',
           display:'flex', alignItems:'center', justifyContent:'center',
         }}>
           <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-            <circle cx="5.5" cy="4.5" r="1.8" stroke="#7a90b0" strokeWidth="1.1"/>
-            <path d="M5.5 1C3.3 1 1.5 2.8 1.5 5c0 3 4 6 4 6s4-3 4-6c0-2.2-1.8-4-4-4z" stroke="#7a90b0" strokeWidth="1.1" fill="none"/>
+            <circle cx="5.5" cy="4.5" r="1.8" stroke="#bebebe" strokeWidth="1.1"/>
+            <path d="M5.5 1C3.3 1 1.5 2.8 1.5 5c0 3 4 6 4 6s4-3 4-6c0-2.2-1.8-4-4-4z" stroke="#bebebe" strokeWidth="1.1" fill="none"/>
           </svg>
         </div>
         <div style={{ flex:1, textAlign:'left', minWidth:0 }}>
-          <div style={{ color:'#2d4055', fontSize:'10px', letterSpacing:'0.05em', textTransform:'uppercase' }}>Location</div>
-          <div style={{ color:'#c8d8ec', fontSize:'12px', fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', marginTop:1 }}>
+          <div style={{ color:'#7d7d7d', fontSize:'10px', letterSpacing:'0.05em', textTransform:'uppercase' }}>Location</div>
+          <div style={{ color:'#e9e9e9', fontSize:'12px', fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', marginTop:1 }}>
             {location?.name || 'Set location'}
           </div>
         </div>
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none"
           style={{ transform:expanded?'rotate(180deg)':'none', transition:'transform 160ms', flexShrink:0 }}>
-          <path d="M2 4l3 3 3-3" stroke="#3d5070" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M2 4l3 3 3-3" stroke="#828282" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
 
       {location && (
-        <div style={{ color:'#2d4055', fontSize:'10px', fontFamily:'Space Mono,monospace', marginTop:3 }}>
+        <div style={{ color:'#7d7d7d', fontSize:'10px', fontFamily:'Space Mono,monospace', marginTop:3 }}>
           {location.lat?.toFixed(2)}° {location.lon?.toFixed(2)}°
         </div>
       )}
@@ -103,9 +103,9 @@ export default function LocationPanel({ location, onLocationChange }) {
           <button onClick={geolocate} disabled={geoLoading} style={{
             marginTop:7, width:'100%',
             display:'flex', alignItems:'center', gap:7,
-            background:'rgba(120,160,220,0.07)', border:'1px solid rgba(120,160,220,0.14)',
+            background:'rgba(255,255,255,0.074)', border:'1px solid rgba(255,255,255,0.147)',
             borderRadius:7, padding:'7px 10px',
-            color: geoLoading?'#3d5070':'#a0bcd8', cursor:geoLoading?'default':'pointer',
+            color: geoLoading?'#828282':'#e4e4e4', cursor:geoLoading?'default':'pointer',
             fontSize:'11px', fontFamily:'Inter,sans-serif',
             transition:'all 140ms',
           }}>
@@ -123,25 +123,25 @@ export default function LocationPanel({ location, onLocationChange }) {
 
           {results.length > 0 && (
             <ul style={{ listStyle:'none', marginTop:7, borderRadius:7, overflow:'hidden',
-              border:'1px solid rgba(120,160,220,0.12)' }}>
+              border:'1px solid rgba(255,255,255,0.127)' }}>
               {results.map((r,i)=>(
                 <li key={r.id||i}>
                   <button
                     onMouseDown={e=>{e.preventDefault();pick(r);}}
                     style={{
                       width:'100%', textAlign:'left',
-                      background:'rgba(4,8,18,0.9)', border:'none',
+                      background:'rgba(16,16,16,0.9)', border:'none',
                       cursor:'pointer', padding:'8px 10px',
-                      borderBottom:i<results.length-1?'1px solid rgba(120,160,220,0.08)':'none',
+                      borderBottom:i<results.length-1?'1px solid rgba(255,255,255,0.084)':'none',
                       transition:'background 100ms',
                     }}
-                    onMouseEnter={e=>e.currentTarget.style.background='rgba(120,160,220,0.09)'}
-                    onMouseLeave={e=>e.currentTarget.style.background='rgba(4,8,18,0.9)'}
+                    onMouseEnter={e=>e.currentTarget.style.background='rgba(255,255,255,0.095)'}
+                    onMouseLeave={e=>e.currentTarget.style.background='rgba(16,16,16,0.9)'}
                   >
-                    <div style={{ color:'#d0dce8', fontSize:'12px' }}>
+                    <div style={{ color:'#eeeeee', fontSize:'12px' }}>
                       {r.name}{r.admin1?`, ${r.admin1}`:''}
                     </div>
-                    <div style={{ color:'#3d5070', fontSize:'10px', fontFamily:'Space Mono,monospace', marginTop:1 }}>
+                    <div style={{ color:'#828282', fontSize:'10px', fontFamily:'Space Mono,monospace', marginTop:1 }}>
                       {r.country} · {r.latitude?.toFixed(2)}°, {r.longitude?.toFixed(2)}°
                     </div>
                   </button>
@@ -155,8 +155,8 @@ export default function LocationPanel({ location, onLocationChange }) {
       <style>{`
         .spinner {
           width:10px; height:10px;
-          border:1.5px solid rgba(120,160,220,0.15);
-          border-top-color:#a0bcd8;
+          border:1.5px solid rgba(255,255,255,0.158);
+          border-top-color:#e4e4e4;
           border-radius:50%;
           animation:spin 0.65s linear infinite;
         }
@@ -168,8 +168,8 @@ export default function LocationPanel({ location, onLocationChange }) {
 }
 
 const iStyle = {
-  width:'100%', background:'rgba(255,255,255,0.04)',
-  border:'1px solid rgba(120,160,220,0.14)', borderRadius:7,
-  padding:'7px 10px', color:'#e8edf5', fontSize:'12px',
+  width:'100%', background:'rgba(255,255,255,0.054)',
+  border:'1px solid rgba(255,255,255,0.147)', borderRadius:7,
+  padding:'7px 10px', color:'#f2f2f2', fontSize:'12px',
   fontFamily:'Inter,sans-serif', outline:'none', boxSizing:'border-box',
 };

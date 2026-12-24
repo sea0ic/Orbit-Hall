@@ -68,31 +68,31 @@ export default function Journal({ location, observingTime }) {
           width: 42, height: 42,
           borderRadius: '50%',
           background: open
-            ? 'rgba(160,188,216,0.14)'
-            : 'rgba(4,8,18,0.88)',
+            ? 'rgba(255,255,255,0.147)'
+            : 'rgba(16,16,16,0.88)',
           border: `1px solid ${open
-            ? 'rgba(160,188,216,0.35)'
-            : 'rgba(140,175,230,0.18)'}`,
+            ? 'rgba(255,255,255,0.369)'
+            : 'rgba(255,255,255,0.189)'}`,
           backdropFilter: 'blur(14px)',
           cursor: 'pointer',
           display: 'flex', alignItems:'center', justifyContent:'center',
-          color: open ? '#a0bcd8' : '#5878a0',
+          color: open ? '#e4e4e4' : '#a6a6a6',
           transition: 'all 180ms',
           boxShadow: open
-            ? '0 0 20px rgba(160,188,216,0.18), 0 4px 16px rgba(0,0,0,0.5)'
-            : '0 0 0 1px rgba(80,120,200,0.08), 0 4px 16px rgba(0,0,0,0.5), inset 0 1px 0 rgba(180,210,255,0.06)',
+            ? '0 0 20px rgba(255,255,255,0.189), 0 4px 16px rgba(16,16,16,0.5)'
+            : '0 0 0 1px rgba(255,255,255,0.084), 0 4px 16px rgba(16,16,16,0.5), inset 0 1px 0 rgba(255,255,255,0.063)',
           flexShrink: 0,
         }}
         onMouseEnter={e => {
-          e.currentTarget.style.borderColor = 'rgba(160,188,216,0.32)';
-          e.currentTarget.style.color = '#a0bcd8';
-          e.currentTarget.style.boxShadow = '0 0 22px rgba(160,188,216,0.16), 0 4px 16px rgba(0,0,0,0.55)';
+          e.currentTarget.style.borderColor = 'rgba(255,255,255,0.338)';
+          e.currentTarget.style.color = '#e4e4e4';
+          e.currentTarget.style.boxShadow = '0 0 22px rgba(255,255,255,0.169), 0 4px 16px rgba(16,16,16,0.55)';
         }}
         onMouseLeave={e => {
           if (!open) {
-            e.currentTarget.style.borderColor = 'rgba(140,175,230,0.18)';
-            e.currentTarget.style.color = '#5878a0';
-            e.currentTarget.style.boxShadow = '0 0 0 1px rgba(80,120,200,0.08), 0 4px 16px rgba(0,0,0,0.5), inset 0 1px 0 rgba(180,210,255,0.06)';
+            e.currentTarget.style.borderColor = 'rgba(255,255,255,0.189)';
+            e.currentTarget.style.color = '#a6a6a6';
+            e.currentTarget.style.boxShadow = '0 0 0 1px rgba(255,255,255,0.084), 0 4px 16px rgba(16,16,16,0.5), inset 0 1px 0 rgba(255,255,255,0.063)';
           }
         }}
       >
@@ -105,15 +105,15 @@ export default function Journal({ location, observingTime }) {
           position: 'absolute',
           bottom: 50, right: 0,
           width: 318,
-          background: 'rgba(4,8,18,0.96)',
-          border: '1px solid rgba(140,175,230,0.18)',
+          background: 'rgba(16,16,16,0.96)',
+          border: '1px solid rgba(255,255,255,0.189)',
           borderRadius: 14,
           backdropFilter: 'blur(22px) saturate(1.6)',
           boxShadow: `
-            0 0 0 1px rgba(80,120,200,0.10),
-            0 0 32px rgba(80,120,200,0.08),
-            0 -8px 48px rgba(0,0,0,0.75),
-            inset 0 1px 0 rgba(180,210,255,0.07)
+            0 0 0 1px rgba(255,255,255,0.105),
+            0 0 32px rgba(255,255,255,0.084),
+            0 -8px 48px rgba(16,16,16,0.75),
+            inset 0 1px 0 rgba(255,255,255,0.074)
           `,
           overflow: 'hidden',
           animation: 'panelUp 160ms cubic-bezier(0.32,0.72,0,1)',
@@ -123,24 +123,24 @@ export default function Journal({ location, observingTime }) {
           {/* Header */}
           <div style={{
             padding: '13px 15px 11px',
-            borderBottom: '1px solid rgba(120,160,220,0.10)',
+            borderBottom: '1px solid rgba(255,255,255,0.105)',
             display: 'flex', alignItems: 'center', gap: 9,
-            background: 'rgba(255,255,255,0.018)',
+            background: 'rgba(255,255,255,0.024)',
           }}>
             <div style={{
               width: 28, height: 28, borderRadius: 8,
-              background: 'rgba(160,188,216,0.08)',
-              border: '1px solid rgba(160,188,216,0.16)',
+              background: 'rgba(255,255,255,0.084)',
+              border: '1px solid rgba(255,255,255,0.169)',
               display: 'flex', alignItems:'center', justifyContent:'center',
               flexShrink: 0,
             }}>
-              <JournalIcon size={14} color="#7a90b0" />
+              <JournalIcon size={14} color="#bebebe" />
             </div>
             <div>
-              <div style={{ color:'#c8d8f0', fontSize:'12px', fontWeight:600, letterSpacing:'0.03em' }}>
+              <div style={{ color:'#f0f0f0', fontSize:'12px', fontWeight:600, letterSpacing:'0.03em' }}>
                 Observatory Journal
               </div>
-              <div style={{ color:'#3d5070', fontSize:'10px', marginTop:1 }}>
+              <div style={{ color:'#828282', fontSize:'10px', marginTop:1 }}>
                 {entries.length} {entries.length===1?'entry':'entries'} saved
               </div>
             </div>
@@ -148,16 +148,16 @@ export default function Journal({ location, observingTime }) {
               onClick={()=>{ setDraft({title:'',body:'',tags:''}); setView('new'); }}
               style={{
                 marginLeft:'auto',
-                background:'rgba(160,188,216,0.10)',
-                border:'1px solid rgba(160,188,216,0.20)',
+                background:'rgba(255,255,255,0.105)',
+                border:'1px solid rgba(255,255,255,0.211)',
                 borderRadius:6, padding:'4px 10px',
-                color:'#a0bcd8', cursor:'pointer',
+                color:'#e4e4e4', cursor:'pointer',
                 fontSize:'11px', fontWeight:600,
                 transition:'all 130ms',
                 display:'flex', alignItems:'center', gap:5,
               }}
-              onMouseEnter={e=>{e.currentTarget.style.background='rgba(160,188,216,0.18)';e.currentTarget.style.borderColor='rgba(160,188,216,0.30)';}}
-              onMouseLeave={e=>{e.currentTarget.style.background='rgba(160,188,216,0.10)';e.currentTarget.style.borderColor='rgba(160,188,216,0.20)';}}
+              onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.189)';e.currentTarget.style.borderColor='rgba(255,255,255,0.316)';}}
+              onMouseLeave={e=>{e.currentTarget.style.background='rgba(255,255,255,0.105)';e.currentTarget.style.borderColor='rgba(255,255,255,0.211)';}}
             >
               <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
                 <path d="M4.5 1v7M1 4.5h7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
@@ -221,7 +221,7 @@ export default function Journal({ location, observingTime }) {
                   All entries
                 </button>
 
-                <h3 style={{ margin:'0 0 7px', color:'#e8edf5', fontSize:'15px', fontWeight:600, lineHeight:1.3 }}>
+                <h3 style={{ margin:'0 0 7px', color:'#f2f2f2', fontSize:'15px', fontWeight:600, lineHeight:1.3 }}>
                   {activeEntry.title}
                 </h3>
                 <div style={{ display:'flex', gap:10, marginBottom:10, flexWrap:'wrap' }}>
@@ -234,8 +234,8 @@ export default function Journal({ location, observingTime }) {
                     {activeEntry.tags.map(t=><Chip key={t}>{t}</Chip>)}
                   </div>
                 )}
-                <p style={{ margin:'0 0 16px', color:'#b8cce0', fontSize:'13px', lineHeight:1.8, whiteSpace:'pre-wrap' }}>
-                  {activeEntry.body || <span style={{color:'#3d5070',fontStyle:'italic'}}>No notes written.</span>}
+                <p style={{ margin:'0 0 16px', color:'#dedede', fontSize:'13px', lineHeight:1.8, whiteSpace:'pre-wrap' }}>
+                  {activeEntry.body || <span style={{color:'#828282',fontStyle:'italic'}}>No notes written.</span>}
                 </p>
                 <button onClick={()=>deleteEntry(activeEntry.id)} style={{
                   ...ghostBtn, color:'#b06860', borderColor:'rgba(160,90,80,0.22)',
@@ -268,13 +268,13 @@ export default function Journal({ location, observingTime }) {
                     {entries.length===0 ? (
                       <>
                         <EmptyState />
-                        <div style={{ color:'#3d5070', fontSize:'12px', lineHeight:1.7, marginTop:10 }}>
+                        <div style={{ color:'#828282', fontSize:'12px', lineHeight:1.7, marginTop:10 }}>
                           Your journal is empty.<br/>
-                          Tap <strong style={{color:'#5878a0'}}>New</strong> to log your first observation.
+                          Tap <strong style={{color:'#a6a6a6'}}>New</strong> to log your first observation.
                         </div>
                       </>
                     ) : (
-                      <div style={{ color:'#3d5070', fontSize:'12px' }}>No entries match your search.</div>
+                      <div style={{ color:'#828282', fontSize:'12px' }}>No entries match your search.</div>
                     )}
                   </div>
                 )}
@@ -285,33 +285,33 @@ export default function Journal({ location, observingTime }) {
                     style={{
                       width:'100%', textAlign:'left', background:'transparent',
                       border:'none',
-                      borderTop: i===0 ? 'none' : '1px solid rgba(120,160,220,0.07)',
+                      borderTop: i===0 ? 'none' : '1px solid rgba(255,255,255,0.074)',
                       padding:'11px 14px', cursor:'pointer',
                       transition:'background 100ms',
                     }}
-                    onMouseEnter={e=>e.currentTarget.style.background='rgba(120,160,220,0.05)'}
+                    onMouseEnter={e=>e.currentTarget.style.background='rgba(255,255,255,0.053)'}
                     onMouseLeave={e=>e.currentTarget.style.background='transparent'}
                   >
                     <div style={{ display:'flex', alignItems:'flex-start', gap:8 }}>
                       <div style={{
                         width:6, height:6, borderRadius:'50%', flexShrink:0, marginTop:5,
-                        background:'rgba(140,175,220,0.4)',
+                        background:'rgba(255,255,255,0.421)',
                       }}/>
                       <div style={{ flex:1, minWidth:0 }}>
-                        <div style={{ color:'#d8e4f0', fontSize:'13px', fontWeight:500,
+                        <div style={{ color:'#f2f2f2', fontSize:'13px', fontWeight:500,
                           overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                           {entry.title}
                         </div>
-                        <div style={{ color:'#3d5070', fontSize:'11px', marginTop:2,
+                        <div style={{ color:'#828282', fontSize:'11px', marginTop:2,
                           overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                           {entry.body || 'No notes'}
                         </div>
                       </div>
-                      <div style={{ color:'#2a3a50', fontSize:'10px',
+                      <div style={{ color:'#7a7a7a', fontSize:'10px',
                         fontFamily:'Space Mono,monospace', flexShrink:0, textAlign:'right', lineHeight:1.5 }}>
                         <div>{fmtDate(entry.createdAt)}</div>
                         {entry.tags?.length>0 && (
-                          <div style={{ color:'#2d4060' }}>{entry.tags.slice(0,2).join(', ')}</div>
+                          <div style={{ color:'#7d7d7d' }}>{entry.tags.slice(0,2).join(', ')}</div>
                         )}
                       </div>
                     </div>
@@ -355,52 +355,52 @@ function JournalIcon({ size = 20, color = 'currentColor' }) {
 
 /* ── Shared styles ─────────────────────────────────────────────────────────── */
 const iStyle = {
-  width:'100%', background:'rgba(255,255,255,0.04)',
-  border:'1px solid rgba(120,160,220,0.14)',
+  width:'100%', background:'rgba(255,255,255,0.054)',
+  border:'1px solid rgba(255,255,255,0.147)',
   borderRadius:7, padding:'7px 10px',
-  color:'#e8edf5', fontSize:'13px',
+  color:'#f2f2f2', fontSize:'13px',
   fontFamily:'Inter,sans-serif', outline:'none',
   boxSizing:'border-box', transition:'border-color 160ms',
 };
 const primaryBtn = {
-  flex:1, background:'rgba(140,175,216,0.12)',
-  border:'1px solid rgba(140,175,216,0.24)',
+  flex:1, background:'rgba(255,255,255,0.127)',
+  border:'1px solid rgba(255,255,255,0.252)',
   borderRadius:7, padding:'8px 0',
-  color:'#a0bcd8', cursor:'pointer',
+  color:'#e4e4e4', cursor:'pointer',
   fontSize:'12px', fontWeight:600,
   display:'flex', alignItems:'center', justifyContent:'center', gap:6,
   transition:'all 130ms',
 };
 const ghostBtn = {
   background:'transparent',
-  border:'1px solid rgba(120,160,220,0.13)',
+  border:'1px solid rgba(255,255,255,0.136)',
   borderRadius:7, padding:'8px 14px',
-  color:'#5878a0', cursor:'pointer',
+  color:'#a6a6a6', cursor:'pointer',
   fontSize:'12px', transition:'all 130ms',
 };
 const Chip = ({children}) => (
   <span style={{
-    background:'rgba(120,160,220,0.09)',
-    border:'1px solid rgba(120,160,220,0.17)',
+    background:'rgba(255,255,255,0.095)',
+    border:'1px solid rgba(255,255,255,0.18)',
     borderRadius:4, padding:'2px 8px',
-    color:'#7a90b0', fontSize:'10px',
+    color:'#bebebe', fontSize:'10px',
     fontFamily:'Space Mono,monospace',
   }}>{children}</span>
 );
 const Meta = ({children}) => (
-  <span style={{ color:'#3d5070', fontSize:'10px', fontFamily:'Space Mono,monospace' }}>{children}</span>
+  <span style={{ color:'#828282', fontSize:'10px', fontFamily:'Space Mono,monospace' }}>{children}</span>
 );
 
 function EmptyState() {
   return (
     <svg width="48" height="48" viewBox="0 0 48 48" fill="none" style={{ opacity:0.25, margin:'0 auto', display:'block' }}>
-      <rect x="8" y="6" width="28" height="36" rx="4" stroke="#a0bcd8" strokeWidth="1.8"/>
-      <line x1="14" y1="6" x2="14" y2="42" stroke="#a0bcd8" strokeWidth="1.8"/>
-      <line x1="19" y1="16" x2="30" y2="16" stroke="#a0bcd8" strokeWidth="1.4" strokeLinecap="round"/>
-      <line x1="19" y1="21" x2="30" y2="21" stroke="#a0bcd8" strokeWidth="1.4" strokeLinecap="round"/>
-      <line x1="19" y1="26" x2="26" y2="26" stroke="#a0bcd8" strokeWidth="1.4" strokeLinecap="round"/>
-      <circle cx="35" cy="35" r="7" fill="none" stroke="#a0bcd8" strokeWidth="1.5"/>
-      <path d="M33 35l1.5 1.5 3-3" stroke="#a0bcd8" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+      <rect x="8" y="6" width="28" height="36" rx="4" stroke="#e4e4e4" strokeWidth="1.8"/>
+      <line x1="14" y1="6" x2="14" y2="42" stroke="#e4e4e4" strokeWidth="1.8"/>
+      <line x1="19" y1="16" x2="30" y2="16" stroke="#e4e4e4" strokeWidth="1.4" strokeLinecap="round"/>
+      <line x1="19" y1="21" x2="30" y2="21" stroke="#e4e4e4" strokeWidth="1.4" strokeLinecap="round"/>
+      <line x1="19" y1="26" x2="26" y2="26" stroke="#e4e4e4" strokeWidth="1.4" strokeLinecap="round"/>
+      <circle cx="35" cy="35" r="7" fill="none" stroke="#e4e4e4" strokeWidth="1.5"/>
+      <path d="M33 35l1.5 1.5 3-3" stroke="#e4e4e4" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   );
 }

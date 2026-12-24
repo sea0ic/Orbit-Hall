@@ -44,9 +44,9 @@ export default function WeatherPanel({ location }) {
       {/* Header */}
       <div style={{ display:'flex', alignItems:'center', gap:7, marginBottom:10 }}>
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-          <path d="M2 8.5a3 3 0 0 1 2.5-3H5A3.5 3.5 0 1 1 9.5 8.5H2z" stroke="#7a90b0" strokeWidth="1.2" fill="none"/>
+          <path d="M2 8.5a3 3 0 0 1 2.5-3H5A3.5 3.5 0 1 1 9.5 8.5H2z" stroke="#bebebe" strokeWidth="1.2" fill="none"/>
         </svg>
-        <span style={{ color:'#7a90b0', fontSize:'10px', letterSpacing:'0.06em', textTransform:'uppercase' }}>
+        <span style={{ color:'#bebebe', fontSize:'10px', letterSpacing:'0.06em', textTransform:'uppercase' }}>
           Conditions
         </span>
         {seeing && (
@@ -60,12 +60,12 @@ export default function WeatherPanel({ location }) {
       </div>
 
       {!location && (
-        <div style={{ color:'#2d3d50', fontSize:'11px' }}>Set a location above</div>
+        <div style={{ color:'#7d7d7d', fontSize:'11px' }}>Set a location above</div>
       )}
       {location && loading && (
         <div style={{ display:'flex', gap:8, alignItems:'center', padding:'4px 0' }}>
           <div className="spinner"/>
-          <span style={{ color:'#3d5070', fontSize:'11px' }}>Fetching…</span>
+          <span style={{ color:'#828282', fontSize:'11px' }}>Fetching…</span>
         </div>
       )}
       {location && error && !loading && (
@@ -80,7 +80,7 @@ export default function WeatherPanel({ location }) {
             <DataCell label="Wind"      value={`${weather.wind?.toFixed(1)} m/s`} />
           </div>
           {weather.code !== undefined && (
-            <div style={{ marginTop:8, paddingTop:8, borderTop:'1px solid rgba(120,160,220,0.08)' }}>
+            <div style={{ marginTop:8, paddingTop:8, borderTop:'1px solid rgba(255,255,255,0.084)' }}>
               <DataCell label="Sky" value={WMO[weather.code] || 'Unknown'} />
             </div>
           )}
@@ -90,8 +90,8 @@ export default function WeatherPanel({ location }) {
       <style>{`
         .spinner {
           width:10px; height:10px;
-          border:1.5px solid rgba(120,160,220,0.15);
-          border-top-color:#a0bcd8;
+          border:1.5px solid rgba(255,255,255,0.158);
+          border-top-color:#e4e4e4;
           border-radius:50%;
           animation:spin 0.65s linear infinite;
           flex-shrink:0;
@@ -105,8 +105,8 @@ export default function WeatherPanel({ location }) {
 function DataCell({ label, value }) {
   return (
     <div>
-      <div style={{ color:'#2d4055', fontSize:'10px', letterSpacing:'0.05em', marginBottom:2 }}>{label}</div>
-      <div style={{ color:'#d0dce8', fontSize:'12px', fontFamily:'Space Mono,monospace' }}>{value}</div>
+      <div style={{ color:'#7d7d7d', fontSize:'10px', letterSpacing:'0.05em', marginBottom:2 }}>{label}</div>
+      <div style={{ color:'#eeeeee', fontSize:'12px', fontFamily:'Space Mono,monospace' }}>{value}</div>
     </div>
   );
 }

@@ -137,7 +137,7 @@ export function brightness01(mag, magLimit = 8) {
 export function coreRadius(mag, zoomFactor, magLimit = 8) {
   const b = brightness01(mag, magLimit);
   const zoom = Math.pow(Math.max(0.75, Math.min(4.5, zoomFactor)), 0.70);
-  return (0.62 + 2.20 * Math.pow(b, 1.40)) * zoom;
+  return (0.68 + 1.25 * Math.pow(b, 1.45)) * zoom;
 }
 
 /** Kept for callers that only need an apparent size. */
@@ -150,10 +150,10 @@ export function magToRadius(mag, zoomFactor, magLimit = 8) {
  * Not zero at the horizon — stars there are dim and reddened, not deleted.
  */
 export function atmosphericExtinction(altDeg) {
-  if (altDeg >= 14) return 1.0;
-  if (altDeg <= 0) return 0.18;
-  const t = (altDeg - 0) / 14;
-  return 0.18 + 0.82 * (t * t * (3 - 2 * t));
+  if (altDeg >= 12) return 1.0;
+  if (altDeg <= 0) return 0.30;
+  const t = altDeg / 12;
+  return 0.30 + 0.70 * (t * t * (3 - 2 * t));
 }
 
 // Warm tint applied as a star approaches the horizon.
@@ -205,7 +205,7 @@ export function drawStar(ctx, x, y, mag, ci, altDeg, zoomFactor, isSelected = fa
 
   const b = brightness01(mag, magLimit);
   const coreR = coreRadius(mag, zoomFactor, magLimit);
-  const haloR = coreR * (2.1 + 3.1 * Math.pow(b, 1.15));
+  const haloR = coreR * (1.5 + 1.2 * Math.pow(b, 1.15));
 
   const coreCol = starColor(ci, (1 - ext) * 0.75);
 
@@ -213,13 +213,13 @@ export function drawStar(ctx, x, y, mag, ci, altDeg, zoomFactor, isSelected = fa
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
 
-  const haloAlpha = 0.55 * Math.pow(b, 1.15) * ext;
+  const haloAlpha = Math.min(0.9, 0.36 * Math.pow(b, 1.1) * ext * (mag < 2 ? 1.8 : 1));
   if (haloAlpha > 0.01) {
     ctx.globalAlpha = haloAlpha;
     ctx.drawImage(getHaloSprite(ci), x - haloR, y - haloR, haloR * 2, haloR * 2);
   }
 
-  ctx.globalAlpha = Math.min(1, 0.40 + 0.72 * Math.pow(b, 0.65)) * ext;
+  ctx.globalAlpha = Math.min(1, 0.55 + 0.65 * Math.pow(b, 0.55)) * ext;
   ctx.fillStyle = coreCol;
   ctx.beginPath();
   ctx.arc(x, y, Math.max(0.3, coreR), 0, Math.PI * 2);
@@ -273,7 +273,7 @@ export function drawFaintStar(ctx, x, y, mag, ci, altDeg, zoomFactor, magLimit =
   // Each star scales with its own flux and fades out right at the limiting
   // magnitude, so the field deepens smoothly as you zoom instead of turning
   // into uniform dust.
-  const alpha = Math.min(0.98, Math.pow(b, 0.55) * ext);
+  const alpha = Math.min(1, Math.pow(b, 0.34) * ext);
 
   ctx.globalAlpha = alpha;
   ctx.fillStyle = starColor(ci, (1 - ext) * 0.75);
@@ -313,14 +313,14 @@ export function starVisuals(mag, ci, altDeg, zoomFactor, magLimit = 8) {
   const ext = atmosphericExtinction(altDeg);
   const b = brightness01(mag, magLimit);
   const coreR = coreRadius(mag, zoomFactor, magLimit);
-  const haloR = coreR * (2.1 + 3.1 * Math.pow(b, 1.15));
+  const haloR = coreR * (1.5 + 1.2 * Math.pow(b, 1.15));
 
   // exp(-k·d²) = 0.5 at d = coreR/haloR  →  k = ln2 / (coreR/haloR)²
   const ratio = Math.max(0.06, Math.min(0.95, coreR / haloR));
   const tightness = Math.LN2 / (ratio * ratio);
 
   // Stars scale with their own flux, fading out right at the limit.
-  const brightness = Math.min(1, Math.pow(b, 0.72) * ext);
+  const brightness = Math.min(1, Math.pow(b, 0.40) * ext);
 
   const color = redden(bvToRGBArray(ci), (1 - ext) * 0.75);
 
