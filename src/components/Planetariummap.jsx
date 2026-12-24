@@ -240,18 +240,37 @@ function bodyTexture(id) {
 
 // Paints a textured Moon disk with the phase shadow darkening the unlit side.
 function paintTexturedMoon(ctx, img, x, y, r, phaseDeg, dim) {
-  const tCos = Math.cos((phaseDeg * Math.PI) / 180);
+  // MoonPhase is the Moon-Sun ecliptic longitude difference: 0 = new, 180 = full.
+  // k = +1 at full moon (whole disk lit), 0 at quarters, -1 at new moon.
+  const k = -Math.cos((phaseDeg * Math.PI) / 180);
+  const side = phaseDeg <= 180 ? 1 : -1; // waxing lights the right limb, waning the left
   ctx.save();
   ctx.globalAlpha = dim;
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+  // 1. Unlit surface map across the whole disk.
   ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
-  ctx.globalAlpha = 0.9 * dim;
-  ctx.fillStyle = '#050508';
-  ctx.beginPath(); ctx.arc(x, y, r, Math.PI / 2, -Math.PI / 2); ctx.closePath(); ctx.fill();
+  // 2. Shade everything outside the sunlit region, with a soft terminator.
+  ctx.translate(x, y);
+  ctx.scale(side, 1);
+  ctx.filter = `blur(${Math.max(0.6, r * 0.05).toFixed(2)}px)`;
+  ctx.fillStyle = 'rgba(2,2,5,0.97)';
   ctx.beginPath();
-  if (tCos > 0) ctx.ellipse(x, y, Math.abs(tCos) * r, r, 0, -Math.PI / 2, Math.PI / 2, true);
-  else ctx.ellipse(x, y, Math.abs(tCos) * r, r, 0, Math.PI / 2, -Math.PI / 2, false);
-  ctx.fill();
+  ctx.rect(-r * 1.5, -r * 1.5, r * 3, r * 3);
+  ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false); ctx.closePath();
+  if (k >= 0) {
+    ctx.ellipse(0, 0, k * r, r, 0, Math.PI / 2, -Math.PI / 2, false); ctx.closePath();
+  } else {
+    ctx.ellipse(0, 0, -k * r, r, 0, -Math.PI / 2, Math.PI / 2, false); ctx.closePath();
+  }
+  ctx.fill('evenodd');
+  ctx.filter = 'none';
+  // 3. Limb darkening toward the edge of the disk.
+  const limb = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r);
+  limb.addColorStop(0, 'rgba(0,0,0,0)');
+  limb.addColorStop(0.85, 'rgba(0,0,0,0.12)');
+  limb.addColorStop(1, 'rgba(0,0,0,0.45)');
+  ctx.fillStyle = limb;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
 const PlanetariumMap = forwardRef(function PlanetariumMap(
@@ -524,7 +543,7 @@ const cache={namedStars,dsoObjects,mwSpine,mwBranch,planets,moonPos,constellatio
         for (let i=0; i<projected.length; i++) {
           const st=projected[i];
           if (st.mag>4.5) break;
-          const showLabel = L.labels && st.name && (st.mag<1.5||(s.fov<45&&st.mag<3)) && s.fov<90;
+          const showLabel = L.labels && st.name && (st.mag<2.5||(s.fov<60&&st.mag<4)) && s.fov<120;
           drawStar(ctx, st.x, st.y, st.mag, st.ci, st.alt, zf, false, showLabel?st.name:null, magLimit);
         }
         ctx.restore();
@@ -551,11 +570,11 @@ const cache={namedStars,dsoObjects,mwSpine,mwBranch,planets,moonPos,constellatio
         for (let i=0; i<projected.length; i++) {
           const st=projected[i];
           if (st.mag>4.5) break;
-          const showLabel = L.labels && st.name && (st.mag<1.5||(s.fov<45&&st.mag<3)) && s.fov<90;
+          const showLabel = L.labels && st.name && (st.mag<2.5||(s.fov<60&&st.mag<4)) && s.fov<120;
           if (showLabel) {
             ctx.globalAlpha = 0.95;
             ctx.fillStyle = 'rgba(200,222,250,1)';
-            ctx.font = `500 14px 'Inter', sans-serif`;
+            ctx.font = `600 16px 'Inter', sans-serif`;
             ctx.fillText(st.name, st.x + 8, st.y + 4);
           }
         }
@@ -646,9 +665,9 @@ const cache={namedStars,dsoObjects,mwSpine,mwBranch,planets,moonPos,constellatio
         const mg=ctx.createRadialGradient(mp.x,mp.y,moonR*.6,mp.x,mp.y,moonR*3);mg.addColorStop(0,`rgba(240,238,220,${.18*dim})`);mg.addColorStop(1,'rgba(240,238,220,0)');
         ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR*3,0,Math.PI*2);ctx.fill();
         ctx.fillStyle='#1a1c24';ctx.globalAlpha=dim;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,0,Math.PI*2);ctx.fill();
-        const moonTex=moonR>=10?bodyTexture('moon'):null;if(moonTex){paintTexturedMoon(ctx,moonTex,mp.x,mp.y,moonR,phase,dim);}else if(illum>.02){ctx.save();ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,0,Math.PI*2);ctx.clip();const litG=ctx.createRadialGradient(mp.x-moonR*.15,mp.y-moonR*.1,0,mp.x,mp.y,moonR);litG.addColorStop(0,'rgba(248,245,230,1)');litG.addColorStop(.7,'rgba(220,216,198,1)');litG.addColorStop(1,'rgba(180,176,158,1)');ctx.globalAlpha=dim;ctx.fillStyle=litG;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,-Math.PI/2,Math.PI/2);ctx.closePath();ctx.fill();const tCos=Math.cos((phase*Math.PI)/180);if(Math.abs(tCos)>.04){const ex=Math.abs(tCos)*moonR;ctx.fillStyle=tCos>0?'#1a1c24':litG;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,Math.PI/2,-Math.PI/2);if(tCos>0)ctx.ellipse(mp.x,mp.y,ex,moonR,0,-Math.PI/2,Math.PI/2,true);else ctx.ellipse(mp.x,mp.y,ex,moonR,0,Math.PI/2,-Math.PI/2,false);ctx.closePath();ctx.fill();}ctx.restore();}
+        const moonTex=moonR>=10?bodyTexture('moon_albedo'):null;if(moonTex){paintTexturedMoon(ctx,moonTex,mp.x,mp.y,moonR,phase,dim);}else if(illum>.02){ctx.save();ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,0,Math.PI*2);ctx.clip();const litG=ctx.createRadialGradient(mp.x-moonR*.15,mp.y-moonR*.1,0,mp.x,mp.y,moonR);litG.addColorStop(0,'rgba(248,245,230,1)');litG.addColorStop(.7,'rgba(220,216,198,1)');litG.addColorStop(1,'rgba(180,176,158,1)');ctx.globalAlpha=dim;ctx.fillStyle=litG;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,-Math.PI/2,Math.PI/2);ctx.closePath();ctx.fill();const tCos=Math.cos((phase*Math.PI)/180);if(Math.abs(tCos)>.04){const ex=Math.abs(tCos)*moonR;ctx.fillStyle=tCos>0?'#1a1c24':litG;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,Math.PI/2,-Math.PI/2);if(tCos>0)ctx.ellipse(mp.x,mp.y,ex,moonR,0,-Math.PI/2,Math.PI/2,true);else ctx.ellipse(mp.x,mp.y,ex,moonR,0,Math.PI/2,-Math.PI/2,false);ctx.closePath();ctx.fill();}ctx.restore();}
         const limb=ctx.createRadialGradient(mp.x,mp.y,moonR*.5,mp.x,mp.y,moonR);limb.addColorStop(0,'rgba(16,16,16,0)');limb.addColorStop(1,`rgba(0,0,0,${.4*dim})`);ctx.fillStyle=limb;ctx.globalAlpha=1;ctx.beginPath();ctx.arc(mp.x,mp.y,moonR,0,Math.PI*2);ctx.fill();
-        if(L.labels){ctx.globalAlpha=Math.min(1,.9*dim);ctx.fillStyle='#ece8cc';ctx.font=`600 15px 'Inter',sans-serif`;ctx.fillText('Moon',mp.x+moonR+5,mp.y+4);}ctx.globalAlpha=1;
+        if(L.labels){ctx.globalAlpha=Math.min(1,.9*dim);ctx.fillStyle='#ece8cc';ctx.font=`700 18px 'Inter',sans-serif`;ctx.fillText('Moon',mp.x+moonR+5,mp.y+4);}ctx.globalAlpha=1;
       }
     }
 
@@ -658,14 +677,14 @@ const cache={namedStars,dsoObjects,mwSpine,mwBranch,planets,moonPos,constellatio
         if(planet.altitude<-2)return;
         const p=projectToCanvas(planet.altitude,planet.azimuth,s.camAz,s.camAlt,s.fov,cx,cy,scale);
         if(!p.visible||p.x<-12||p.x>W+12||p.y<-12||p.y>H+12)return;
-        const baseR=Math.max(3.5,(planet.radius||4)*Math.min(2.6,Math.max(.8,zf*.95)));
+        const baseR=Math.max(6,(planet.radius||4)*Math.min(4,Math.max(1.4,zf*1.1)));
         const dim=planet.altitude<0?Math.max(0,(2+planet.altitude)/2):1;
         const isSel=selectedPlanet?.id===planet.id;
-        const pg=ctx.createRadialGradient(p.x,p.y,baseR*.5,p.x,p.y,baseR*4);pg.addColorStop(0,planet.color+'cc');pg.addColorStop(1,planet.color+'00');ctx.globalAlpha=.4*dim;ctx.fillStyle=pg;ctx.beginPath();ctx.arc(p.x,p.y,baseR*4,0,Math.PI*2);ctx.fill();
+        const pg=ctx.createRadialGradient(p.x,p.y,baseR*.5,p.x,p.y,baseR*4);pg.addColorStop(0,planet.color+'cc');pg.addColorStop(1,planet.color+'00');ctx.globalAlpha=.65*dim;ctx.fillStyle=pg;ctx.beginPath();ctx.arc(p.x,p.y,baseR*4,0,Math.PI*2);ctx.fill();
         if(isSel){ctx.strokeStyle='rgba(255,220,100,.85)';ctx.lineWidth=1.5;ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(p.x,p.y,baseR+8,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=.25;ctx.beginPath();ctx.arc(p.x,p.y,baseR+18,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
         const dg=ctx.createRadialGradient(p.x-baseR*.35,p.y-baseR*.35,0,p.x,p.y,baseR);dg.addColorStop(0,'#ffffff');dg.addColorStop(.35,planet.color);dg.addColorStop(1,planet.color+'cc');const planetTex=baseR>=6?bodyTexture(planet.id):null;if(planetTex){ctx.save();ctx.globalAlpha=dim;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2,baseR),0,Math.PI*2);ctx.clip();ctx.drawImage(planetTex,p.x-baseR,p.y-baseR,baseR*2,baseR*2);ctx.restore();}else{ctx.globalAlpha=dim;ctx.fillStyle=dg;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2,baseR),0,Math.PI*2);ctx.fill();}
         if(planet.id==='saturn'&&s.fov<80){ctx.globalAlpha=.45*dim;ctx.strokeStyle='#e0d090';ctx.lineWidth=Math.max(1,baseR*.55);ctx.beginPath();ctx.ellipse(p.x,p.y,baseR*2.3,baseR*.65,-.35,0,Math.PI*2);ctx.stroke();}
-        if(L.labels){ctx.globalAlpha=Math.min(1,dim);ctx.fillStyle=planet.color;ctx.font=`600 15px 'Inter',sans-serif`;ctx.fillText(planet.name,p.x+Math.max(2,baseR)+6,p.y+4);}ctx.globalAlpha=1;
+        if(L.labels){ctx.globalAlpha=Math.min(1,dim);ctx.fillStyle=planet.color;ctx.font=`700 18px 'Inter',sans-serif`;ctx.fillText(planet.name,p.x+Math.max(2,baseR)+6,p.y+4);}ctx.globalAlpha=1;
       });
     }
 

@@ -137,7 +137,8 @@ export function brightness01(mag, magLimit = 8) {
 export function coreRadius(mag, zoomFactor, magLimit = 8) {
   const b = brightness01(mag, magLimit);
   const zoom = Math.pow(Math.max(0.75, Math.min(4.5, zoomFactor)), 0.70);
-  return (0.68 + 1.25 * Math.pow(b, 1.45)) * zoom;
+  const brightBoost = mag < 2 ? 1.6 : 1; // named bright stars read larger
+  return (0.68 + 1.25 * Math.pow(b, 1.45)) * zoom * brightBoost;
 }
 
 /** Kept for callers that only need an apparent size. */

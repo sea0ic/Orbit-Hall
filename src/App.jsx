@@ -167,7 +167,7 @@ export default function App() {
       <header className="top-bar">
         <div className="brand">
           <BrandMark/>
-          <span className="brand-name">Sky Tonight</span>
+          <span className="brand-name">Orbit HALL</span>
         </div>
         <SearchBar
           onSelectResult={handleSearchSelect}
