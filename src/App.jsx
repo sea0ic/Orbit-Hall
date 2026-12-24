@@ -11,6 +11,7 @@ import DeepSkyDrawer from './components/DeepSkyDrawer';
 import Journal from './components/Journal';
 import AuthModal from './components/AuthModal';
 import { useAuth } from './utils/useAuth';
+import { supabase } from './lib/supabase';
 import UserMenu from './components/UserMenu';
 import ProfileSettings from './components/ProfileSettings';
 import MoonPanel from './components/MoonPanel';
@@ -38,6 +39,7 @@ export default function App() {
 
   const [uiVisible,  setUiVisible]  = useState(true);
   const [showAuth,   setShowAuth]   = useState(false);
+  const [showReset,  setShowReset]  = useState(false);
   const [showLayers, setShowLayers] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const journalRef = useRef(null);
@@ -54,6 +56,14 @@ export default function App() {
 
   const { user, signOut, refresh } = useAuth();
   const mapRef = useRef(null);
+
+  // Open the reset-password screen when a recovery link is followed
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') { setShowReset(true); setShowAuth(false); }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
 
   // Persist layers
   useEffect(()=>{ localStorage.setItem(LAYERS_KEY, JSON.stringify(layers)); },[layers]);
@@ -283,7 +293,11 @@ export default function App() {
       )}
 
       {/* Auth modal */}
-      {showAuth&&<AuthModal onClose={()=>setShowAuth(false)} onAuth={()=>refresh()}/>}
+      {(showAuth || showReset)&&<AuthModal
+        initialMode={showReset ? 'reset' : 'signin'}
+        onClose={()=>{ setShowAuth(false); setShowReset(false); }}
+        onAuth={()=>refresh()}
+      />}
 
       {/* Profile settings */}
       {showProfile&&user&&<ProfileSettings user={user} onClose={()=>setShowProfile(false)} onUpdated={refresh}/>}

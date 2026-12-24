@@ -4,15 +4,29 @@ import { toUser } from '../utils/useAuth';
 
 /**
  * Auth modal — backed by Supabase Auth (email + password).
- * Sign-up stores the display name in user metadata; sign-in returns the
- * Supabase session. The app reads { name, email } from the session user.
+ * Modes: 'signin' | 'signup' | 'forgot' | 'reset'.
+ *  - signin/signup: standard email + password.
+ *  - forgot: send a password-reset link to the email address.
+ *  - reset: set a new password after following the reset link (PASSWORD_RECOVERY).
  */
 
-export default function AuthModal({ onClose, onAuth }) {
-  const [mode, setMode]       = useState('signin'); // 'signin' | 'signup'
+const REDIRECT_TO = typeof window !== 'undefined'
+  ? window.location.origin + window.location.pathname
+  : '/';
+
+const TITLES = {
+  signin: 'Sign in',
+  signup: 'Create account',
+  forgot: 'Reset password',
+  reset: 'Set new password',
+};
+
+export default function AuthModal({ onClose, onAuth, initialMode = 'signin' }) {
+  const [mode, setMode]       = useState(initialMode);
   const [name, setName]       = useState('');
   const [email, setEmail]     = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [error, setError]     = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
@@ -25,9 +39,11 @@ export default function AuthModal({ onClose, onAuth }) {
   }, [onClose]);
 
   const validate = () => {
-    if (!email.trim() || !email.includes('@')) return 'Please enter a valid email.';
+    if (mode !== 'reset' && (!email.trim() || !email.includes('@'))) return 'Please enter a valid email.';
+    if (mode === 'forgot') return null;
     if (password.length < 6) return 'Password must be at least 6 characters.';
     if (mode === 'signup' && !name.trim()) return 'Please enter your name.';
+    if (mode === 'reset' && password !== confirm) return 'Passwords do not match.';
     return null;
   };
 
@@ -51,7 +67,7 @@ export default function AuthModal({ onClose, onAuth }) {
         } else {
           setSuccess('Check your email to confirm your account, then sign in.');
         }
-      } else {
+      } else if (mode === 'signin') {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
@@ -59,12 +75,25 @@ export default function AuthModal({ onClose, onAuth }) {
         if (error) throw error;
         setSuccess('Welcome back!');
         setTimeout(() => { onAuth(toUser(data.user)); onClose(); }, 700);
+      } else if (mode === 'forgot') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: REDIRECT_TO,
+        });
+        if (error) throw error;
+        setSuccess('If that email is registered, a reset link is on its way.');
+      } else if (mode === 'reset') {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        setSuccess('Password updated. You are signed in.');
+        setTimeout(() => { onAuth(); onClose(); }, 900);
       }
     } catch (err) {
       setError(err.message || 'Something went wrong.');
       setLoading(false);
     }
   };
+
+  const switchMode = next => { setMode(next); setError(''); setSuccess(''); setPassword(''); setConfirm(''); };
 
   return (
     <div
@@ -91,7 +120,7 @@ export default function AuthModal({ onClose, onAuth }) {
         <div style={{ display:'flex', alignItems:'center', marginBottom:22 }}>
           <div>
             <div style={{ color:'#f2f2f2', fontSize:'18px', fontWeight:600 }}>
-              {mode === 'signin' ? 'Sign in' : 'Create account'}
+              {TITLES[mode]}
             </div>
             <div style={{ color:'#828282', fontSize:'12px', marginTop:2 }}>Orbit Hall</div>
           </div>
@@ -111,11 +140,29 @@ export default function AuthModal({ onClose, onAuth }) {
             <Field label="Name" type="text" value={name}
               onChange={e=>setName(e.target.value)} placeholder="Your name" autoFocus />
           )}
-          <Field label="Email" type="email" value={email}
-            onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"
-            autoFocus={mode==='signin'} />
-          <Field label="Password" type="password" value={password}
-            onChange={e=>setPassword(e.target.value)} placeholder={mode==='signup'?'At least 6 characters':'Password'} />
+          {mode !== 'reset' && (
+            <Field label="Email" type="email" value={email}
+              onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"
+              autoFocus={mode==='signin' || mode==='forgot'} />
+          )}
+          {(mode === 'signin' || mode === 'signup') && (
+            <Field label="Password" type="password" value={password}
+              onChange={e=>setPassword(e.target.value)} placeholder={mode==='signup'?'At least 6 characters':'Password'} />
+          )}
+          {mode === 'reset' && (
+            <>
+              <Field label="New password" type="password" value={password}
+                onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters" autoFocus />
+              <Field label="Confirm password" type="password" value={confirm}
+                onChange={e=>setConfirm(e.target.value)} placeholder="Repeat your new password" />
+            </>
+          )}
+
+          {mode === 'forgot' && (
+            <div style={{ color:'#828282', fontSize:'12px', lineHeight:1.6 }}>
+              Enter the email you signed up with and we'll send you a link to choose a new password.
+            </div>
+          )}
 
           {error && (
             <div style={{ background:'rgba(180,80,70,0.1)', border:'1px solid rgba(180,80,70,0.2)',
@@ -138,28 +185,31 @@ export default function AuthModal({ onClose, onAuth }) {
             fontSize:'13px', fontWeight:600, cursor: loading ? 'default' : 'pointer',
             transition:'all 160ms',
           }}>
-            {loading ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+            {loading ? 'Please wait…'
+              : mode === 'signin' ? 'Sign in'
+              : mode === 'signup' ? 'Create account'
+              : mode === 'forgot' ? 'Send reset link'
+              : 'Update password'}
           </button>
         </form>
 
-        {/* Toggle mode */}
+        {/* Mode switching */}
         <div style={{ marginTop:18, textAlign:'center', color:'#828282', fontSize:'12px' }}>
-          {mode === 'signin' ? (
-            <>Don't have an account?{' '}
-              <button onClick={()=>{ setMode('signup'); setError(''); }}
-                style={{ background:'none', border:'none', color:'#bebebe', cursor:'pointer',
-                  fontSize:'12px', textDecoration:'underline', padding:0 }}>
-                Sign up
-              </button>
+          {mode === 'signin' && (
+            <>
+              Don't have an account?{' '}
+              <LinkBtn onClick={()=>switchMode('signup')}>Sign up</LinkBtn>
+              <div style={{ marginTop:8 }}>
+                <LinkBtn onClick={()=>switchMode('forgot')}>Forgot password?</LinkBtn>
+              </div>
             </>
-          ) : (
+          )}
+          {mode === 'signup' && (
             <>Already have an account?{' '}
-              <button onClick={()=>{ setMode('signin'); setError(''); }}
-                style={{ background:'none', border:'none', color:'#bebebe', cursor:'pointer',
-                  fontSize:'12px', textDecoration:'underline', padding:0 }}>
-                Sign in
-              </button>
-            </>
+              <LinkBtn onClick={()=>switchMode('signin')}>Sign in</LinkBtn></>
+          )}
+          {(mode === 'forgot' || mode === 'reset') && (
+            <><LinkBtn onClick={()=>switchMode('signin')}>Back to sign in</LinkBtn></>
           )}
         </div>
 
@@ -176,6 +226,15 @@ export default function AuthModal({ onClose, onAuth }) {
         @keyframes slideUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:none} }
       `}</style>
     </div>
+  );
+}
+
+function LinkBtn({ onClick, children }) {
+  return (
+    <button onClick={onClick} style={{ background:'none', border:'none', color:'#bebebe',
+      cursor:'pointer', fontSize:'12px', textDecoration:'underline', padding:0 }}>
+      {children}
+    </button>
   );
 }
 
