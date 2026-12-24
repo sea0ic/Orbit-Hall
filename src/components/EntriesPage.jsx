@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 
-const SERIF = "'Iowan Old Style', 'Palatino Linotype', Georgia, serif";
-const MONO  = "'Space Mono', monospace";
+const UI   = "'Inter', system-ui, sans-serif";
+const MONO = "'Space Mono', 'Courier New', monospace";
 const AMBER = '#dfc394';
 const CREAM = '#eee6d8';
 const MUTED = '#a89f91';
@@ -149,7 +149,7 @@ export default function EntriesPage({ user, journal, onClose, location, observin
         #0e1118
       `,
       color: CREAM,
-      fontFamily: 'Inter, system-ui, sans-serif',
+      fontFamily: UI,
       animation: 'entriesFade 220ms ease',
       overflowY: 'auto',
     }}>
@@ -182,10 +182,10 @@ export default function EntriesPage({ user, journal, onClose, location, observin
           <div style={{ color: AMBER, fontSize: '11px', letterSpacing: '0.18em', textTransform: 'uppercase', fontFamily: MONO }}>
             Observatory Notes
           </div>
-          <h1 style={{ fontFamily: SERIF, fontSize: '38px', fontWeight: 500, margin: '10px 0 8px', letterSpacing: '0.01em' }}>
+          <h1 style={{ fontFamily: UI, fontSize: '38px', fontWeight: 500, margin: '10px 0 8px', letterSpacing: '0.01em' }}>
             Your Field Journal
           </h1>
-          <p style={{ color: MUTED, fontSize: '14px', margin: 0, lineHeight: 1.6, fontFamily: SERIF, fontStyle: 'italic' }}>
+          <p style={{ color: MUTED, fontSize: '14px', margin: 0, lineHeight: 1.6, fontFamily: UI }}>
             A quiet place to remember the nights you looked up.
           </p>
           <div style={{ display: 'flex', gap: 18, marginTop: 20, flexWrap: 'wrap', color: MUTED, fontSize: '12px' }}>
@@ -207,7 +207,7 @@ export default function EntriesPage({ user, journal, onClose, location, observin
             <div style={{ color: AMBER, fontSize: '12px', fontFamily: MONO, marginBottom: 10 }}>
               {fmtLongDate(activeEntry.createdAt)} · {fmtTime(activeEntry.createdAt)}
             </div>
-            <h2 style={{ fontFamily: SERIF, fontSize: '32px', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.25 }}>
+            <h2 style={{ fontFamily: UI, fontSize: '32px', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.25 }}>
               {activeEntry.title}
             </h2>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
@@ -217,7 +217,7 @@ export default function EntriesPage({ user, journal, onClose, location, observin
                 {wordCount(activeEntry.body)} words
               </span>
             </div>
-            <p style={{ fontFamily: SERIF, fontSize: '17px', lineHeight: 1.9, color: '#e6dfd2', whiteSpace: 'pre-wrap', margin: '0 0 36px' }}>
+            <p style={{ fontFamily: UI, fontSize: '17px', lineHeight: 1.9, color: '#e6dfd2', whiteSpace: 'pre-wrap', margin: '0 0 36px' }}>
               {activeEntry.body || <span style={{ color: MUTED, fontStyle: 'italic' }}>No notes written.</span>}
             </p>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 20, borderTop: '1px solid rgba(223,195,148,0.14)' }}>
@@ -260,7 +260,7 @@ export default function EntriesPage({ user, journal, onClose, location, observin
               )}
               <textarea placeholder="What did you see tonight?&#10;The sky, the conditions, the people, the thoughts…"
                 value={draft.body} onChange={e => setDraft(d => ({ ...d, body: e.target.value }))}
-                rows={12} style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.85, fontFamily: SERIF, fontSize: '15px' }} />
+                rows={12} style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.85, fontFamily: UI, fontSize: '15px' }} />
               <input placeholder="Tags: meteor, iss, deep-sky, planets…" value={draft.tags}
                 onChange={e => setDraft(d => ({ ...d, tags: e.target.value }))}
                 style={{ ...inputStyle, fontSize: '12px', fontFamily: MONO }} />
@@ -304,7 +304,7 @@ export default function EntriesPage({ user, journal, onClose, location, observin
             {entries.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '60px 20px' }}>
                 <EmptyMoon />
-                <h3 style={{ fontFamily: SERIF, fontSize: '22px', fontWeight: 500, margin: '20px 0 8px' }}>
+                <h3 style={{ fontFamily: UI, fontSize: '22px', fontWeight: 500, margin: '20px 0 8px' }}>
                   Your journal is waiting
                 </h3>
                 <p style={{ color: MUTED, fontSize: '13px', lineHeight: 1.7, maxWidth: 340, margin: '0 auto 22px' }}>
@@ -320,7 +320,7 @@ export default function EntriesPage({ user, journal, onClose, location, observin
               groups.map(g => (
                 <div key={g.key} style={{ marginBottom: 34 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
-                    <span style={{ fontFamily: SERIF, fontSize: '15px', color: AMBER, whiteSpace: 'nowrap' }}>
+                    <span style={{ fontFamily: UI, fontSize: '15px', color: AMBER, whiteSpace: 'nowrap' }}>
                       {monthLabel(g.key)}
                     </span>
                     <span style={{ flex: 1, height: 1, background: 'rgba(223,195,148,0.16)' }} />
@@ -337,7 +337,7 @@ export default function EntriesPage({ user, journal, onClose, location, observin
                           <span style={{ color: MUTED, fontSize: '11px', fontFamily: MONO }}>· {fmtTime(e.createdAt)}</span>
                           {e.location && <span style={{ color: MUTED, fontSize: '11px', marginLeft: 'auto' }}>📍 {e.location}</span>}
                         </div>
-                        <div style={{ fontFamily: SERIF, fontSize: '19px', color: CREAM, marginBottom: 6, lineHeight: 1.35 }}>
+                        <div style={{ fontFamily: UI, fontSize: '19px', color: CREAM, marginBottom: 6, lineHeight: 1.35 }}>
                           {e.title}
                         </div>
                         <div style={{ color: MUTED, fontSize: '12.5px', lineHeight: 1.65, whiteSpace: 'pre-wrap',
@@ -366,7 +366,7 @@ export default function EntriesPage({ user, journal, onClose, location, observin
 function Stat({ value, label }) {
   return (
     <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
-      <strong style={{ color: CREAM, fontSize: '16px', fontFamily: SERIF, fontWeight: 500 }}>{value}</strong>
+      <strong style={{ color: CREAM, fontSize: '16px', fontFamily: UI, fontWeight: 500 }}>{value}</strong>
       {label}
     </span>
   );
@@ -403,7 +403,7 @@ const inputStyle = {
   background: 'rgba(255,248,235,0.04)',
   border: '1px solid rgba(223,195,148,0.2)',
   borderRadius: 9, padding: '11px 14px',
-  color: CREAM, fontSize: '14px', fontFamily: 'Inter, sans-serif', outline: 'none',
+  color: CREAM, fontSize: '14px', fontFamily: UI, outline: 'none',
   transition: 'border-color 160ms',
 };
 const navBtn = {
