@@ -408,18 +408,18 @@ const inputStyle = {
 };
 const navBtn = {
   display: 'inline-flex', alignItems: 'center', gap: 6,
-  background: 'rgba(255,248,235,0.035)',
-  border: '1px solid rgba(223,195,148,0.18)',
+  background: '#000',
+  border: '1px solid rgba(255,255,255,0.18)',
   borderRadius: 8, padding: '8px 13px',
-  color: '#d8cfc0', cursor: 'pointer', fontSize: '12px',
+  color: '#e4e4e4', cursor: 'pointer', fontSize: '12px',
   transition: 'all 140ms', whiteSpace: 'nowrap',
 };
 const amberBtn = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-  background: 'rgba(223,195,148,0.16)',
-  border: '1px solid rgba(223,195,148,0.42)',
+  background: '#000',
+  border: '1px solid rgba(255,255,255,0.32)',
   borderRadius: 8, padding: '9px 16px',
-  color: '#f0d9ae', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600,
+  color: '#f2f2f2', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600,
   transition: 'all 140ms', whiteSpace: 'nowrap',
 };
 const cardStyle = {
